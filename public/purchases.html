@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المشتريات | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<template id="page-tpl">
+  <div class="grid" style="grid-template-columns:400px 1fr;align-items:start">
+    <div class="card">
+      <h2><span class="material-symbols-outlined" style="color:var(--emerald);vertical-align:-6px">local_shipping</span> وصل شراء جديد (يدخل للمخزون)</h2>
+      <div class="row-flex">
+        <div class="field"><label>المورد</label><select id="pu-supplier"><option value="">— نقدي / بلا مورد —</option></select></div>
+        <div class="field"><label>مرجع الوصل</label><input id="pu-ref" placeholder="BL-…"></div>
+      </div>
+      <div class="field"><label>إضافة منتج (بحث بالاسم أو الباركود)</label>
+        <div style="display:flex;gap:8px"><input id="pu-search" placeholder="اكتب ثم اختر من القائمة…" list="pu-list" style="flex:1;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px"><datalist id="pu-list"></datalist></div>
+      </div>
+      <table><thead><tr><th>المنتج</th><th>الكمية</th><th>التكلفة (دج)</th><th></th></tr></thead><tbody id="pu-items"></tbody></table>
+      <div class="totals">
+        <div class="grand" style="font-size:18px"><span>مجموع الشراء</span><span class="money" id="pu-total">0,00 دج</span></div>
+      </div>
+      <div class="field" style="margin-top:10px"><label>المدفوع الآن من الصندوق (دج) — الباقي يبقى ديناً للمورد</label><input id="pu-paid" type="number" step="0.01" min="0" dir="ltr"></div>
+      <button class="btn primary" id="pu-save" style="width:100%;justify-content:center;padding:12px"><span class="material-symbols-outlined">check_circle</span> تأكيد الشراء وإدخال المخزون</button>
+    </div>
+    <div class="card" style="padding:6px 14px">
+      <h2 style="padding:12px 4px 4px">آخر المشتريات</h2>
+      <table>
+        <thead><tr><th>التاريخ</th><th>المرجع</th><th>المورد</th><th>المجموع</th><th>المدفوع</th><th>الباقي</th></tr></thead>
+        <tbody id="pu-history"></tbody>
+      </table>
+    </div>
+  </div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+let PRODS = [], lines = [];
+function renderLines() {
+  $('#pu-items').innerHTML = lines.map((l, i) => `<tr>
+    <td><b>${esc(l.p.name)}</b></td>
+    <td><input type="number" step="any" min="0" value="${l.qty}" data-lq="${i}" style="width:76px;border:1.5px solid var(--line);border-radius:8px;padding:5px 7px" dir="ltr"></td>
+    <td><input type="number" step="0.01" min="0" value="${dz(l.cost)}" data-lc="${i}" style="width:96px;border:1.5px solid var(--line);border-radius:8px;padding:5px 7px" dir="ltr"></td>
+    <td><button class="btn sm ghost" data-ld="${i}" style="color:var(--rose)"><span class="material-symbols-outlined" style="font-size:18px">delete</span></button></td></tr>`).join('')
+    || '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:14px">لا بنود بعد — ابحث وأضف منتجات</td></tr>';
+  $('#pu-total').textContent = fmt(lines.reduce((a, l) => a + Math.round(l.cost * l.qty), 0));
+}
+async function loadHistory() {
+  const rows = await api('/api/purchases');
+  $('#pu-history').innerHTML = rows.map(r => `<tr><td>${fdate(r.created_at)}</td><td>${esc(r.ref || '—')}</td><td>${esc(r.supplier_name || 'نقدي')}</td><td class="money"><b>${fmt(r.total_cents)}</b></td><td class="money">${fmt(r.paid_cents)}</td><td class="money" style="color:${r.total_cents - r.paid_cents > 0 ? 'var(--rose)' : 'var(--emerald)'}">${fmt(r.total_cents - r.paid_cents)}</td></tr>`).join('')
+    || '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px">لا مشتريات مسجلة</td></tr>';
+}
+guard('المشتريات وتموين المخزون').then(async (me) => {
+  if (!me) return;
+  PRODS = await api('/api/products');
+  $('#pu-list').innerHTML = PRODS.map(p => `<option value="${esc(p.name)}" data-id="${p.id}">`).join('');
+  const sups = await api('/api/suppliers');
+  $('#pu-supplier').innerHTML = '<option value="">— نقدي / بلا مورد —</option>' + sups.map(s => `<option value="${s.id}">${esc(s.name)}${s.balance_cents > 0 ? ' — علينا: ' + fmt(s.balance_cents) : ''}</option>`).join('');
+  renderLines(); loadHistory();
+  $('#pu-search').addEventListener('change', () => {
+    const v = $('#pu-search').value;
+    const opt = [...$('#pu-list').options].find(o => o.value === v);
+    if (!opt) return;
+    const p = PRODS.find(x => x.id === Number(opt.dataset.id));
+    if (p && !lines.some(l => l.p.id === p.id)) lines.push({ p, qty: 1, cost: p.cost_cents || 0 });
+    $('#pu-search').value = ''; renderLines();
+  });
+  $('#pu-items').addEventListener('input', (e) => {
+    const q = e.target.closest('[data-lq]'), c = e.target.closest('[data-lc]'), d = e.target.closest('[data-ld]');
+    if (q) lines[Number(q.dataset.lq)].qty = parseFloat(q.value) || 0;
+    if (c) lines[Number(c.dataset.lc)].cost = toCents(c.value);
+    renderLinesTotalOnly();
+  });
+  $('#pu-items').addEventListener('click', (e) => { const d = e.target.closest('[data-ld]'); if (d) { lines.splice(Number(d.dataset.ld), 1); renderLines(); } });
+  function renderLinesTotalOnly() { $('#pu-total').textContent = fmt(lines.reduce((a, l) => a + Math.round(l.cost * l.qty), 0)); }
+  $('#pu-save').addEventListener('click', async () => {
+    if (!lines.length) return toast('أضف بنوداً أولاً', 'err');
+    try {
+      const r = await api('/api/purchases', { method: 'POST', body: JSON.stringify({
+        supplier_id: Number($('#pu-supplier').value) || null, ref: $('#pu-ref').value.trim(),
+        paid_cents: toCents($('#pu-paid').value),
+        items: lines.map(l => ({ product_id: l.p.id, qty: l.qty, cost_cents: l.cost })),
+      })});
+      toast(`تم الشراء — المجموع ${fmt(r.total_cents)} ودخلت الكميات للمخزون`, 'ok'); sndOk();
+      lines = []; renderLines(); $('#pu-paid').value = ''; $('#pu-ref').value = ''; loadHistory();
+    } catch (ex) { toast(ex.message, 'err'); sndErr(); }
+  });
+});
+</script>
+</body>
+</html>

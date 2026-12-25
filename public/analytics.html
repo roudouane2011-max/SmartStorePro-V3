@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة القيادة الذكية | SMART STORE PRO V3</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<template id="page-tpl">
+  <!-- Bento Grid Hero KPIs -->
+  <div class="bento-grid">
+    <!-- مبيعات اليوم (Primary Large Tile) -->
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--emerald);--icon-bg:var(--emerald-soft);--icon-color:var(--emerald)">
+      <div class="kpi-header">
+        <span class="kpi-title">مبيعات اليوم الحالية</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">payments</span></div>
+      </div>
+      <div class="kpi-main-val money" id="k-today">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge up"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">bolt</span> مباشر</span>
+        <span id="k-today-n">جاري التحميل...</span>
+      </div>
+    </div>
+
+    <!-- ربح اليوم التقديري -->
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--blue);--icon-bg:var(--blue-soft);--icon-color:var(--blue)">
+      <div class="kpi-header">
+        <span class="kpi-title">ربح اليوم التقديري</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">trending_up</span></div>
+      </div>
+      <div class="kpi-main-val money" id="k-profit" style="color:var(--emerald)">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge up"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">monitoring</span> ربح صافي</span>
+        <span>حسب تكلفة الشراء المسجلة</span>
+      </div>
+    </div>
+
+    <!-- مبيعات الشهر -->
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--gold);--icon-bg:rgba(201,162,39,0.15);--icon-color:var(--gold)">
+      <div class="kpi-header">
+        <span class="kpi-title">مبيعات الشهر التراكمية</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">calendar_month</span></div>
+      </div>
+      <div class="kpi-main-val money" id="k-month">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge info" id="k-month-profit">جاري الحساب...</span>
+      </div>
+    </div>
+
+    <!-- ديون الزبائن -->
+    <div class="col-6 kpi-card-v3" style="--accent-bar:var(--rose);--icon-bg:var(--rose-soft);--icon-color:var(--rose)">
+      <div class="kpi-header">
+        <span class="kpi-title">ديون الزبائن المستحقة (الكريدي)</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">account_balance_wallet</span></div>
+      </div>
+      <div class="kpi-main-val money" id="k-debts" style="color:var(--rose)">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge down"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">warning</span> مستحقات عاجلة</span>
+        <span>ديون مفتوحة على ذمة الزبائن</span>
+      </div>
+    </div>
+
+    <!-- قيمة المخزون الحالي -->
+    <div class="col-6 kpi-card-v3" style="--accent-bar:var(--amber);--icon-bg:var(--amber-soft);--icon-color:var(--amber)">
+      <div class="kpi-header">
+        <span class="kpi-title">القيمة الإجمالية للمخزون</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">inventory_2</span></div>
+      </div>
+      <div class="kpi-main-val money" id="k-stock" style="color:var(--amber)">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge info"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">warehouse</span> رأس المال في السلع</span>
+        <span>محسوبة بسعر تكلفة الشراء</span>
+      </div>
+    </div>
+
+    <!-- مبيعات آخر 14 يوم (Bento Visual Section) -->
+    <div class="col-7 card">
+      <h2><span class="material-symbols-outlined" style="color:var(--emerald);font-size:24px">signal_cellular_alt</span> منحنى المبيعات — آخر 14 يوماً</h2>
+      <div class="bars" id="chart"></div>
+      <div class="bar-labels" id="chart-labels"></div>
+    </div>
+
+    <!-- تنبيهات المخزون المنخفض -->
+    <div class="col-5 card">
+      <h2><span class="material-symbols-outlined" style="color:var(--amber);font-size:24px">notification_important</span> تنبيهات النواقص</h2>
+      <div style="overflow-x:auto;max-height:260px">
+        <table><tbody id="low-body"></tbody></table>
+      </div>
+    </div>
+
+    <!-- المنتجات الأكثر مبيعاً -->
+    <div class="col-12 card">
+      <h2><span class="material-symbols-outlined" style="color:var(--blue);font-size:24px">workspace_premium</span> المنتجات الأكثر طلباً ومبيعاً</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>المنتج</th>
+              <th style="text-align:center">الكمية المباعة</th>
+              <th style="text-align:left">رقم الأعمال المحقق</th>
+            </tr>
+          </thead>
+          <tbody id="top-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+guard('لوحة القيادة').then(async (me) => {
+  if (!me) return;
+  const a = await api('/api/analytics');
+  $('#k-today').textContent = fmt(a.today.total);
+  $('#k-today-n').textContent = a.today.n + ' فاتورة مسجلة';
+  $('#k-profit').textContent = fmt(a.today.profit);
+  $('#k-month').textContent = fmt(a.month.total);
+  $('#k-month-profit').textContent = 'الربح الشهري: ' + fmt(a.month.profit);
+  $('#k-debts').textContent = fmt(a.debts_cents);
+  $('#k-stock').textContent = fmt(a.stock_value_cents);
+  const max = Math.max(1, ...a.days.map(d => d.total));
+  $('#chart').innerHTML = a.days.map(d => `<div class="bar" style="height:${Math.max(4, d.total / max * 100)}%"><span>${fmtShort(d.total)}</span></div>`).join('') || '<p style="color:var(--muted);text-align:center;padding:40px 0">لا توجد مبيعات مسجلة في هذه الفترة</p>';
+  $('#chart-labels').innerHTML = a.days.map(d => `<div>${d.d.slice(5)}</div>`).join('');
+  $('#top-body').innerHTML = a.top.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="num" style="text-align:center"><span class="chip">${t.qty}</span></td><td class="money" style="text-align:left;font-weight:800;color:var(--emerald)">${fmt(t.total)}</td></tr>`).join('') || '<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:16px">لا توجد بيانات مبيعات بعد</td></tr>';
+  $('#low-body').innerHTML = a.low_stock.map(p => `<tr><td><b>${esc(p.name)}</b></td><td class="stock-low">${p.stock_qty} ${esc(p.unit)}</td><td style="text-align:left"><a class="btn sm" href="purchases.html">تموين</a></td></tr>`).join('') || '<tr><td style="color:var(--muted);text-align:center;padding:16px">المخزون سليم — لا تنبيهات حرجة</td></tr>';
+});
+</script>
+</body>
+</html>

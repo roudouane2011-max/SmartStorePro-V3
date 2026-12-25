@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الموردون | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<template id="page-tpl">
+  <div class="grid kpi" style="margin-bottom:16px">
+    <div class="card kpi-card"><div class="label"><span class="material-symbols-outlined" style="color:var(--rose)">factory</span> مجموع ما علينا للموردين</div><div class="value money" id="k-owed">—</div></div>
+    <div class="card kpi-card"><div class="label"><span class="material-symbols-outlined" style="color:var(--blue)">group</span> عدد الموردين</div><div class="value" id="k-count">—</div></div>
+  </div>
+  <div class="searchbar"><div style="flex:1"></div><button class="btn primary" id="btn-add"><span class="material-symbols-outlined">add</span> مورد جديد</button></div>
+  <div class="card" style="padding:6px 14px">
+    <table>
+      <thead><tr><th>المورد</th><th>الهاتف</th><th>العنوان</th><th>ما علينا له</th><th>إجراءات</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p id="empty" style="display:none;color:var(--muted);text-align:center;padding:22px">لا موردين بعد</p>
+  </div>
+
+  <div class="modal-back" id="m-sup"><div class="modal">
+    <h3><span class="material-symbols-outlined" style="color:var(--emerald)">factory</span> مورد جديد</h3>
+    <div class="field"><label>الاسم / الشركة</label><input id="s-name"></div>
+    <div class="row-flex">
+      <div class="field"><label>الهاتف</label><input id="s-phone" dir="ltr"></div>
+      <div class="field"><label>العنوان</label><input id="s-address"></div>
+    </div>
+    <div class="field"><label>ملاحظات</label><textarea id="s-notes" rows="2"></textarea></div>
+    <div class="actions"><button class="btn primary" id="s-save">حفظ</button><button class="btn" onclick="closeModal('m-sup')">إلغاء</button></div>
+  </div></div>
+
+  <div class="modal-back" id="m-pay"><div class="modal">
+    <h3><span class="material-symbols-outlined" style="color:var(--emerald)">payments</span> دفع لمورد — <span id="pay-name"></span></h3>
+    <input type="hidden" id="pay-id">
+    <p style="color:var(--muted);font-weight:700">ما علينا له حالياً: <b class="money" id="pay-balance"></b></p>
+    <div class="field"><label>مبلغ الدفع من الصندوق (دج)</label><input id="pay-amount" type="number" step="0.01" min="0" dir="ltr" style="font-size:18px;font-weight:800"></div>
+    <div class="actions"><button class="btn primary" id="pay-save">تسجيل الدفع</button><button class="btn" onclick="closeModal('m-pay')">إلغاء</button></div>
+  </div></div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+let SUPS = [];
+async function load() {
+  SUPS = await api('/api/suppliers');
+  $('#k-owed').textContent = fmt(SUPS.reduce((a, s) => a + Math.max(0, s.balance_cents), 0));
+  $('#k-count').textContent = SUPS.length;
+  $('#tbody').innerHTML = SUPS.map(s => `<tr>
+    <td><b>${esc(s.name)}</b>${s.notes ? `<br><small style="color:var(--muted)">${esc(s.notes)}</small>` : ''}</td>
+    <td class="num" dir="ltr">${esc(s.phone || '—')}</td><td>${esc(s.address || '—')}</td>
+    <td class="money" style="font-weight:800;color:${s.balance_cents > 0 ? 'var(--rose)' : 'var(--emerald)'}">${fmt(s.balance_cents)}</td>
+    <td><button class="btn sm primary" data-pay="${s.id}" ${s.balance_cents <= 0 ? 'disabled' : ''}>دفع</button></td></tr>`).join('');
+  $('#empty').style.display = SUPS.length ? 'none' : 'block';
+}
+guard('الموردون').then(async (me) => {
+  if (!me) return;
+  await load();
+  $('#btn-add').addEventListener('click', () => openModal('m-sup'));
+  $('#s-save').addEventListener('click', async () => {
+    const body = { name: $('#s-name').value.trim(), phone: $('#s-phone').value.trim(), address: $('#s-address').value.trim(), notes: $('#s-notes').value.trim() };
+    if (!body.name) return toast('الاسم مطلوب', 'err');
+    await api('/api/suppliers', { method: 'POST', body: JSON.stringify(body) });
+    closeModal('m-sup'); toast('أُضيف المورد', 'ok'); load();
+  });
+  $('#tbody').addEventListener('click', (e) => {
+    const py = e.target.closest('[data-pay]'); if (!py) return;
+    const s = SUPS.find(x => x.id === Number(py.dataset.pay));
+    $('#pay-id').value = s.id; $('#pay-name').textContent = s.name; $('#pay-balance').textContent = fmt(s.balance_cents);
+    $('#pay-amount').value = dz(s.balance_cents); openModal('m-pay');
+  });
+  $('#pay-save').addEventListener('click', async () => {
+    try {
+      await api(`/api/suppliers/${$('#pay-id').value}/payment`, { method: 'POST', body: JSON.stringify({ amount_cents: toCents($('#pay-amount').value) }) });
+      closeModal('m-pay'); toast('سُجّل الدفع وخرج من الصندوق', 'ok'); sndOk(); load();
+    } catch (ex) { toast(ex.message, 'err'); }
+  });
+});
+</script>
+</body>
+</html>

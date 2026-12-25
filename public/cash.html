@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الصندوق والفواتير | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<template id="page-tpl">
+  <div class="grid" style="grid-template-columns:420px 1fr;align-items:start">
+    <div>
+      <div class="card" id="session-card"></div>
+      <div class="card" style="margin-top:16px">
+        <h2><span class="material-symbols-outlined" style="color:var(--rose);vertical-align:-6px">money_off</span> تسجيل مصروف من الدرج</h2>
+        <div class="row-flex">
+          <div class="field"><label>المبلغ (دج)</label><input id="exp-amount" type="number" step="0.01" min="0" dir="ltr"></div>
+          <div class="field"><label>البيان</label><input id="exp-note" placeholder="مثال: نقل، صيانة…"></div>
+        </div>
+        <button class="btn" id="exp-save" style="width:100%;justify-content:center">تسجيل المصروف</button>
+      </div>
+      <div class="card" style="margin-top:16px" id="history-card">
+        <h2><span class="material-symbols-outlined" style="color:var(--blue);vertical-align:-6px">history</span> جلسات سابقة</h2>
+        <div id="history"></div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:6px 14px">
+      <h2 style="padding:12px 4px 2px"><span class="material-symbols-outlined" style="color:var(--emerald);vertical-align:-6px">receipt_long</span> فواتير اليوم</h2>
+      <table>
+        <thead><tr><th>الفاتورة</th><th>الوقت</th><th>الكاشير</th><th>الزبون</th><th>الدفع</th><th>المجموع</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <tbody id="sales-body"></tbody>
+      </table>
+      <p id="sales-empty" style="display:none;color:var(--muted);text-align:center;padding:20px">لا فواتير اليوم</p>
+    </div>
+  </div>
+
+  <div class="modal-back" id="m-view"><div class="modal wide">
+    <h3><span class="material-symbols-outlined" style="color:var(--blue)">receipt</span> تفاصيل — <span id="v-no"></span></h3>
+    <table><thead><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th>المجموع</th><th>المسترجع</th></tr></thead><tbody id="v-body"></tbody></table>
+    <p id="v-meta" style="font-weight:700;color:var(--muted)"></p>
+    <div class="actions"><button class="btn" onclick="closeModal('m-view')">إغلاق</button></div>
+  </div></div>
+
+  <div class="modal-back" id="m-ret"><div class="modal wide">
+    <h3><span class="material-symbols-outlined" style="color:var(--amber)">undo</span> استرجاع من — <span id="r-no"></span></h3>
+    <input type="hidden" id="r-id">
+    <table><thead><tr><th>المنتج</th><th>المباع</th><th>المسترجع سابقاً</th><th>كمية الاسترجاع</th></tr></thead><tbody id="r-body"></tbody></table>
+    <div class="field" style="margin-top:12px"><label>طريقة ردّ القيمة</label>
+      <select id="r-method"><option value="cash">نقداً من الدرج</option><option value="credit_note">تخفيض من دين الزبون</option></select></div>
+    <div class="actions"><button class="btn primary" id="r-save">تأكيد الاسترجاع (يرجع للمخزون)</button><button class="btn" onclick="closeModal('m-ret')">إلغاء</button></div>
+  </div></div>
+
+  <div class="modal-back" id="m-z"><div class="modal">
+    <h3><span class="material-symbols-outlined" style="color:var(--emerald)">summarize</span> تقرير الإغلاق Z</h3>
+    <div id="z-body"></div>
+    <div class="actions"><button class="btn primary" onclick="closeModal('m-z')">تم</button></div>
+  </div></div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+let IS_ADMIN = false, SETTINGS = {};
+const mvAr = { sale: 'مبيعات', return_refund: 'استرجاعات', debt_payment: 'تسديدات ديون', supplier_payment: 'دفعات موردين', expense: 'مصاريف', in: 'إدخال', out: 'إخراج' };
+
+async function loadSession() {
+  const d = await api('/api/session/current');
+  const card = $('#session-card');
+  if (!d) {
+    card.innerHTML = `<h2><span class="material-symbols-outlined" style="color:var(--amber);vertical-align:-6px">lock</span> لا جلسة صندوق مفتوحة</h2>
+      <div class="field"><label>رصيد الافتتاح في الدرج (دج)</label><input id="open-amt" type="number" step="0.01" min="0" dir="ltr" value="0"></div>
+      <button class="btn primary" id="btn-open" style="width:100%;justify-content:center;padding:12px">فتح جلسة جديدة</button>`;
+    $('#btn-open').addEventListener('click', async () => {
+      await api('/api/session/open', { method: 'POST', body: JSON.stringify({ opening_cents: toCents($('#open-amt').value) }) });
+      toast('فُتحت الجلسة', 'ok'); loadAll();
+    });
+    return;
+  }
+  card.innerHTML = `<h2><span class="material-symbols-outlined" style="color:var(--emerald);vertical-align:-6px">lock_open</span> جلسة مفتوحة منذ ${fdate(d.session.opened_at)}</h2>
+    <div class="totals" style="border:0;margin:0;padding:0">
+      <div class="trow"><span>رصيد الافتتاح</span><span class="money">${fmt(d.session.opening_cents)}</span></div>
+      <div class="grand" style="font-size:19px"><span>المتوقع في الدرج الآن</span><span class="money">${fmt(d.expected_cents)}</span></div>
+    </div>
+    <div style="max-height:220px;overflow-y:auto;margin-top:10px">
+      <table><tbody>${d.movements.map(m => `<tr><td><span class="tag ${m.amount_cents >= 0 ? 'green' : 'red'}">${mvAr[m.type] || m.type}</span></td><td class="money" style="font-weight:700;color:${m.amount_cents >= 0 ? 'var(--emerald)' : 'var(--rose)'}">${fmt(m.amount_cents)}</td><td style="color:var(--muted)">${esc(m.note || m.ref || '')}</td><td style="color:var(--muted)">${fdate(m.created_at)}</td></tr>`).join('') || '<tr><td style="color:var(--muted)">لا حركات بعد</td></tr>'}</tbody></table>
+    </div>
+    <div class="field" style="margin-top:12px"><label>المبلغ المعدود فعلياً عند الإغلاق (دج)</label><input id="close-amt" type="number" step="0.01" min="0" dir="ltr" style="font-size:18px;font-weight:800"></div>
+    <button class="btn danger" id="btn-close" style="width:100%;justify-content:center;padding:12px"><span class="material-symbols-outlined">summarize</span> إغلاق الوردية — تقرير Z</button>`;
+  $('#btn-close').addEventListener('click', async () => {
+    if (!confirm('إغلاق الوردية نهائياً؟')) return;
+    const { report } = await api('/api/session/close', { method: 'POST', body: JSON.stringify({ counted_cents: toCents($('#close-amt').value) }) });
+    const byType = Object.entries(report.by_type).map(([k, v]) => `<div class="trow"><span>${mvAr[k] || k}</span><span class="money">${fmt(v)}</span></div>`).join('');
+    $('#z-body').innerHTML = `<div class="totals" style="border:0;margin:0;padding:0">
+      <div class="trow"><span>عدد الفواتير</span><span>${report.sales_count}</span></div>
+      <div class="trow"><span>مجموع المبيعات</span><span class="money">${fmt(report.sales_total_cents)}</span></div>
+      <div class="trow"><span>منها بالدين</span><span class="money">${fmt(report.credit_total_cents)}</span></div>
+      ${byType}
+      <div class="trow"><span>رصيد الافتتاح</span><span class="money">${fmt(report.opening_cents)}</span></div>
+      <div class="trow"><span>المتوقع</span><span class="money">${fmt(report.expected_cents)}</span></div>
+      <div class="trow"><span>المعدود</span><span class="money">${fmt(report.counted_cents)}</span></div>
+      <div class="grand"><span>الفرق</span><span class="money" style="color:${report.diff_cents === 0 ? 'var(--emerald)' : 'var(--rose)'}">${fmt(report.diff_cents)}</span></div></div>`;
+    openModal('m-z'); loadAll();
+  });
+}
+async function loadSales() {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = await api(`/api/sales?from=${today}&to=${today}`);
+  $('#sales-body').innerHTML = rows.map(s => `<tr>
+    <td class="num"><b>${esc(s.invoice_no)}</b></td><td>${fdate(s.created_at).split(' ')[1] || ''}</td><td>${esc(s.cashier)}</td>
+    <td>${esc(s.customer_name || '—')}</td>
+    <td>${s.pay_type === 'cash' ? '<span class="tag green">نقداً</span>' : s.pay_type === 'credit' ? '<span class="tag blue">دين</span>' : '<span class="tag amber">مختلط</span>'}</td>
+    <td class="money"><b>${fmt(s.total_cents)}</b></td>
+    <td>${s.status === 'done' ? '<span class="tag green">مكتملة</span>' : s.status === 'void' ? '<span class="tag red">ملغاة</span>' : s.status === 'returned' ? '<span class="tag red">مسترجعة</span>' : '<span class="tag amber">استرجاع جزئي</span>'}</td>
+    <td style="white-space:nowrap">
+      <button class="btn sm" data-view="${s.id}">عرض</button>
+      ${s.status !== 'void' && s.status !== 'returned' ? `<button class="btn sm" data-ret="${s.id}">استرجاع</button>` : ''}
+      <button class="btn sm" data-reprint="${s.id}">طباعة</button>
+      ${IS_ADMIN && s.status !== 'void' ? `<button class="btn sm ghost" data-void="${s.id}" style="color:var(--rose)">إلغاء</button>` : ''}
+    </td></tr>`).join('');
+  $('#sales-empty').style.display = rows.length ? 'none' : 'block';
+}
+async function loadHistory() {
+  if (!IS_ADMIN) { $('#history-card').style.display = 'none'; return; }
+  const rows = await api('/api/session/history');
+  $('#history').innerHTML = rows.filter(s => s.status === 'closed').slice(0, 8).map(s => `
+    <div style="padding:8px 2px;border-bottom:1px dashed var(--line)">
+      <b>${esc(s.cashier)}</b> — ${fdate(s.closed_at)}<br>
+      <span style="color:var(--muted);font-size:13.5px">متوقع ${fmt(s.expected_cents)} / معدود ${fmt(s.closing_counted_cents)} / فرق <b style="color:${s.diff_cents === 0 ? 'var(--emerald)' : 'var(--rose)'}">${fmt(s.diff_cents)}</b></span>
+    </div>`).join('') || '<p style="color:var(--muted)">لا جلسات مغلقة بعد</p>';
+}
+function loadAll() { loadSession(); loadSales(); loadHistory(); }
+
+guard('الصندوق والفواتير').then(async (me) => {
+  if (!me) return; IS_ADMIN = me.user.role === 'admin';
+  SETTINGS = await api('/api/settings').catch(() => ({}));
+  loadAll();
+  $('#exp-save').addEventListener('click', async () => {
+    try {
+      await api('/api/session/expense', { method: 'POST', body: JSON.stringify({ amount_cents: toCents($('#exp-amount').value), note: $('#exp-note').value }) });
+      toast('سُجّل المصروف', 'ok'); $('#exp-amount').value = ''; $('#exp-note').value = ''; loadSession();
+    } catch (e) { toast(e.message, 'err'); }
+  });
+  $('#sales-body').addEventListener('click', async (e) => {
+    const v = e.target.closest('[data-view]'), r = e.target.closest('[data-ret]'), vd = e.target.closest('[data-void]'), rp = e.target.closest('[data-reprint]');
+    if (v) {
+      const { sale, items } = await api('/api/sales/' + v.dataset.view);
+      $('#v-no').textContent = sale.invoice_no;
+      $('#v-body').innerHTML = items.map(it => `<tr><td><b>${esc(it.name_snapshot)}</b></td><td class="money">${fmt(it.price_cents)}</td><td class="num">${it.qty}</td><td class="money">${fmt(it.total_cents)}</td><td class="num">${it.returned_qty || 0}</td></tr>`).join('');
+      $('#v-meta').textContent = `المجموع: ${fmt(sale.total_cents)} — المدفوع: ${fmt(sale.paid_cents)} — الباقي: ${fmt(sale.change_cents)} — ${fdate(sale.created_at)}`;
+      openModal('m-view');
+    }
+    if (r) {
+      const { sale, items } = await api('/api/sales/' + r.dataset.ret);
+      $('#r-id').value = sale.id; $('#r-no').textContent = sale.invoice_no;
+      $('#r-body').innerHTML = items.map(it => `<tr><td><b>${esc(it.name_snapshot)}</b></td><td class="num">${it.qty}</td><td class="num">${it.returned_qty || 0}</td>
+        <td><input type="number" step="any" min="0" max="${it.qty - (it.returned_qty || 0)}" value="0" data-rq="${it.id}" style="width:84px;border:1.5px solid var(--line);border-radius:8px;padding:5px 7px" dir="ltr"></td></tr>`).join('');
+      openModal('m-ret');
+    }
+    if (vd && confirm('إلغاء هذه الفاتورة نهائياً؟ ترجع الكميات للمخزون ويُلغى الدين المرتبط بها.')) {
+      await api(`/api/sales/${vd.dataset.void}/void`, { method: 'POST' });
+      toast('أُلغيت الفاتورة', 'ok'); loadAll();
+    }
+    if (rp) {
+      const mode = confirm('طباعة حرارية مباشرة (ESC/POS)؟\n"موافق" = حرارية — "إلغاء" = طباعة بصرية عبر التعريف (عربية مثالية)');
+      if (mode) { api('/api/print/receipt', { method: 'POST', body: JSON.stringify({ sale_id: Number(rp.dataset.reprint) }) }).then(() => toast('أُرسلت للطابعة الحرارية', 'ok')).catch(ex => toast(ex.message, 'err')); }
+      else { const { sale, items } = await api('/api/sales/' + rp.dataset.reprint); printReceiptVisual(sale, items, SETTINGS); }
+    }
+  });
+  $('#r-save').addEventListener('click', async () => {
+    const items = $$('#r-body [data-rq]').filter(i => parseFloat(i.value) > 0).map(i => ({ sale_item_id: Number(i.dataset.rq), qty: parseFloat(i.value) }));
+    if (!items.length) return toast('حدّد كميات للاسترجاع', 'err');
+    try {
+      const r = await api(`/api/sales/${$('#r-id').value}/return`, { method: 'POST', body: JSON.stringify({ items, method: $('#r-method').value }) });
+      closeModal('m-ret'); toast(`تم الاسترجاع — القيمة ${fmt(r.total_cents)}`, 'ok'); sndOk(); loadAll();
+    } catch (ex) { toast(ex.message, 'err'); sndErr(); }
+  });
+});
+</script>
+</body>
+</html>

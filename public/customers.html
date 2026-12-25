@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الزبائن والديون | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<template id="page-tpl">
+  <div class="bento-grid" style="margin-bottom:20px">
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--rose);--icon-bg:var(--rose-soft);--icon-color:var(--rose)">
+      <div class="kpi-header">
+        <span class="kpi-title">مجموع الديون المستحقة</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">menu_book</span></div>
+      </div>
+      <div class="kpi-main-val money" id="k-debts" style="color:var(--rose)">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge down"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">warning</span> ذمم الزبائن</span>
+      </div>
+    </div>
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--blue);--icon-bg:var(--blue-soft);--icon-color:var(--blue)">
+      <div class="kpi-header">
+        <span class="kpi-title">إجمالي الزبائن المسجلين</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">group</span></div>
+      </div>
+      <div class="kpi-main-val num" id="k-count">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge info"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">contacts</span> قاعدة العملاء</span>
+      </div>
+    </div>
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--amber);--icon-bg:var(--amber-soft);--icon-color:var(--amber)">
+      <div class="kpi-header">
+        <span class="kpi-title">تجاوزوا السقف الائتماني</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">crisis_alert</span></div>
+      </div>
+      <div class="kpi-main-val num" id="k-over" style="color:var(--amber)">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge down"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">block</span> تنبيه حرج</span>
+      </div>
+    </div>
+  </div>
+  <div class="searchbar">
+    <div class="grow"><span class="material-symbols-outlined">search</span><input id="q" placeholder="بحث بالاسم أو الهاتف…"></div>
+    <button class="btn primary" id="btn-add"><span class="material-symbols-outlined">person_add</span> زبون جديد</button>
+  </div>
+  <div class="card" style="padding:6px 14px">
+    <table>
+      <thead><tr><th>الزبون</th><th>الهاتف</th><th>الدين الحالي</th><th>السقف الائتماني</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p id="empty" style="display:none;color:var(--muted);text-align:center;padding:22px">لا زبائن بعد</p>
+  </div>
+
+  <div class="modal-back" id="m-cust"><div class="modal">
+    <h3 id="cust-title"><span class="material-symbols-outlined" style="color:var(--emerald)">person</span> زبون</h3>
+    <input type="hidden" id="c-id">
+    <div class="field"><label>الاسم</label><input id="c-name"></div>
+    <div class="row-flex">
+      <div class="field"><label>الهاتف / واتساب</label><input id="c-phone" dir="ltr"></div>
+      <div class="field"><label>السقف الائتماني (دج) — 0 = بلا سقف</label><input id="c-limit" type="number" step="0.01" min="0" dir="ltr"></div>
+    </div>
+    <div class="field"><label>العنوان</label><input id="c-address"></div>
+    <div class="field"><label>ملاحظات</label><textarea id="c-notes" rows="2"></textarea></div>
+    <div class="actions"><button class="btn primary" id="c-save">حفظ</button><button class="btn" onclick="closeModal('m-cust')">إلغاء</button></div>
+  </div></div>
+
+  <div class="modal-back" id="m-pay"><div class="modal">
+    <h3><span class="material-symbols-outlined" style="color:var(--emerald)">payments</span> تسديد دين — <span id="pay-name"></span></h3>
+    <input type="hidden" id="pay-id">
+    <p style="color:var(--muted);font-weight:700">الدين الحالي: <b class="money" id="pay-balance"></b></p>
+    <div class="field"><label>مبلغ التسديد (دج)</label><input id="pay-amount" type="number" step="0.01" min="0" dir="ltr" style="font-size:18px;font-weight:800"></div>
+    <div class="field"><label>ملاحظة</label><input id="pay-note" placeholder="نقداً / تحويل…"></div>
+    <div class="actions"><button class="btn primary" id="pay-save">تسجيل التسديد (يدخل للصندوق)</button><button class="btn" onclick="closeModal('m-pay')">إلغاء</button></div>
+  </div></div>
+
+  <div class="modal-back" id="m-ledger"><div class="modal wide">
+    <h3><span class="material-symbols-outlined" style="color:var(--blue)">receipt_long</span> كشف حساب — <span id="led-name"></span></h3>
+    <table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody id="led-body"></tbody></table>
+    <div class="actions"><button class="btn" onclick="closeModal('m-ledger')">إغلاق</button></div>
+  </div></div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+let CUSTS = [];
+async function load() {
+  CUSTS = await api('/api/customers?q=' + encodeURIComponent($('#q').value.trim()));
+  const debts = CUSTS.reduce((a, c) => a + Math.max(0, c.balance_cents), 0);
+  $('#k-debts').textContent = fmt(debts);
+  $('#k-count').textContent = CUSTS.length;
+  $('#k-over').textContent = CUSTS.filter(c => c.credit_limit_cents > 0 && c.balance_cents > c.credit_limit_cents).length;
+  $('#tbody').innerHTML = CUSTS.map(c => {
+    const over = c.credit_limit_cents > 0 && c.balance_cents > c.credit_limit_cents;
+    return `<tr>
+      <td><b>${esc(c.name)}</b>${c.notes ? `<br><small style="color:var(--muted)">${esc(c.notes)}</small>` : ''}</td>
+      <td class="num" dir="ltr">${esc(c.phone || '—')}</td>
+      <td class="money" style="font-weight:800;color:${c.balance_cents > 0 ? 'var(--rose)' : 'var(--emerald)'}">${fmt(c.balance_cents)}</td>
+      <td class="money">${c.credit_limit_cents > 0 ? fmt(c.credit_limit_cents) : 'بلا سقف'}</td>
+      <td>${c.balance_cents <= 0 ? '<span class="tag green">مسدّد</span>' : over ? '<span class="tag red">تجاوز السقف</span>' : '<span class="tag amber">عليه دين</span>'}</td>
+      <td style="white-space:nowrap">
+        <button class="btn sm primary" data-pay="${c.id}">تسديد</button>
+        <button class="btn sm" data-led="${c.id}">الكشف</button>
+        <button class="btn sm" data-edit="${c.id}">تعديل</button>
+        ${c.phone ? `<a class="btn sm" target="_blank" href="https://wa.me/213${esc(c.phone.replace(/^0/, ''))}?text=${encodeURIComponent('السلام عليكم ' + c.name + '، تذكير من المحل: دينكم الحالي ' + fmt(c.balance_cents) + '. شكراً.')}">واتساب</a>` : ''}
+      </td></tr>`;
+  }).join('');
+  $('#empty').style.display = CUSTS.length ? 'none' : 'block';
+}
+guard('الزبائن والديون — الكريدي').then(async (me) => {
+  if (!me) return;
+  await load();
+  let deb; $('#q').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(load, 220); });
+  $('#btn-add').addEventListener('click', () => {
+    $('#cust-title').innerHTML = '<span class="material-symbols-outlined" style="color:var(--emerald)">person_add</span> زبون جديد';
+    for (const id of ['c-id','c-name','c-phone','c-limit','c-address','c-notes']) $('#' + id).value = '';
+    openModal('m-cust');
+  });
+  $('#tbody').addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-edit]'), py = e.target.closest('[data-pay]'), ld = e.target.closest('[data-led]');
+    if (ed) {
+      const c = CUSTS.find(x => x.id === Number(ed.dataset.edit));
+      $('#cust-title').textContent = 'تعديل زبون';
+      $('#c-id').value = c.id; $('#c-name').value = c.name; $('#c-phone').value = c.phone || '';
+      $('#c-limit').value = dz(c.credit_limit_cents); $('#c-address').value = c.address || ''; $('#c-notes').value = c.notes || '';
+      openModal('m-cust');
+    }
+    if (py) {
+      const c = CUSTS.find(x => x.id === Number(py.dataset.pay));
+      $('#pay-id').value = c.id; $('#pay-name').textContent = c.name; $('#pay-balance').textContent = fmt(c.balance_cents);
+      $('#pay-amount').value = c.balance_cents > 0 ? dz(c.balance_cents) : ''; $('#pay-note').value = '';
+      openModal('m-pay');
+    }
+    if (ld) {
+      const c = CUSTS.find(x => x.id === Number(ld.dataset.led));
+      const rows = await api(`/api/customers/${c.id}/ledger`);
+      $('#led-name').textContent = c.name + ' — الدين الحالي: ' + fmt(c.balance_cents);
+      $('#led-body').innerHTML = rows.map(r => `<tr><td>${fdate(r.created_at)}</td><td>${r.type === 'debt' ? '<span class="tag red">دين جديد</span>' : '<span class="tag green">تسديد</span>'}</td><td class="money" style="font-weight:800;color:${r.amount_cents > 0 ? 'var(--rose)' : 'var(--emerald)'}">${fmt(r.amount_cents)}</td><td>${esc(r.note || '')}</td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted)">لا حركات</td></tr>';
+      openModal('m-ledger');
+    }
+  });
+  $('#c-save').addEventListener('click', async () => {
+    const body = { name: $('#c-name').value.trim(), phone: $('#c-phone').value.trim(), address: $('#c-address').value.trim(), credit_limit_cents: toCents($('#c-limit').value), notes: $('#c-notes').value.trim() };
+    if (!body.name) return toast('الاسم مطلوب', 'err');
+    try {
+      const id = $('#c-id').value;
+      if (id) await api('/api/customers/' + id, { method: 'PUT', body: JSON.stringify(body) });
+      else await api('/api/customers', { method: 'POST', body: JSON.stringify(body) });
+      closeModal('m-cust'); toast('تم الحفظ', 'ok'); load();
+    } catch (ex) { toast(ex.message, 'err'); }
+  });
+  $('#pay-save').addEventListener('click', async () => {
+    try {
+      await api(`/api/customers/${$('#pay-id').value}/payment`, { method: 'POST', body: JSON.stringify({ amount_cents: toCents($('#pay-amount').value), note: $('#pay-note').value }) });
+      closeModal('m-pay'); toast('سُجّل التسديد ودخل للصندوق', 'ok'); sndOk(); load();
+    } catch (ex) { toast(ex.message, 'err'); sndErr(); }
+  });
+});
+</script>
+</body>
+</html>

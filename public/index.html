@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الكاشير | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.4">
+<script src="assets/qrcode.min.js"></script>
+</head>
+<body>
+<template id="page-tpl">
+  <div class="pos-layout">
+    <section>
+      <!-- شريط البحث والمسح الذكي -->
+      <div class="searchbar">
+        <div class="grow" style="position:relative">
+          <span class="material-symbols-outlined">barcode_scanner</span>
+          <input id="scan" placeholder="امسح الباركود أو ابحث بالاسم… (Enter للمسح السريع)" autocomplete="off">
+        </div>
+        <button class="btn emerald" id="btn-qr-scan" title="مسح باركود أو رمز QR عبر كاميرا الجهاز">
+          <span class="material-symbols-outlined">qr_code_scanner</span>
+          <span>مسح بالكاميرا / QR</span>
+        </button>
+        <button class="btn" id="btn-hold-list">
+          <span class="material-symbols-outlined">pause_circle</span>
+          <span>المعلّقة</span>
+          <span class="tag amber" id="held-count">0</span>
+        </button>
+      </div>
+
+      <!-- تصنيفات المنتجات -->
+      <div class="pills" id="cats" style="margin-bottom:13px"></div>
+
+      <!-- شبكة المنتجات العصرية -->
+      <div class="prod-grid" id="grid"></div>
+      <p id="grid-empty" style="display:none;color:var(--muted);text-align:center;padding:32px;font-weight:700">لا منتجات مطابقة — أضف منتجات من شاشة المخزون</p>
+    </section>
+
+    <!-- سلة البيع المعصرنة -->
+    <aside class="card" style="position:sticky;top:76px">
+      <h2 style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <span class="material-symbols-outlined" style="color:var(--emerald);font-size:24px">shopping_cart</span>
+        <span>سلة البيع</span>
+        <span style="flex:1"></span>
+        <button class="btn sm ghost" id="btn-clear" title="إفراغ السلة"><span class="material-symbols-outlined">delete_sweep</span></button>
+      </h2>
+      <div class="cart-items" id="cart-items">
+        <p style="color:var(--muted);text-align:center;padding:24px 0;font-weight:700">السلة فارغة — امسح باركود أو اضغط منتجاً</p>
+      </div>
+      <div class="totals">
+        <div class="trow"><span>المجموع الفرعي</span><span class="money" id="t-sub">0,00 دج</span></div>
+        <div class="trow">
+          <span>تخفيض (دج)</span>
+          <input id="discount" type="number" min="0" step="0.01" value="0" style="width:110px;border:1.5px solid var(--line);border-radius:8px;padding:4px 8px;text-align:left;font-weight:700" dir="ltr">
+        </div>
+        <div class="grand"><span>المجموع المستحق</span><span class="money" id="t-total">0,00 دج</span></div>
+      </div>
+      <div class="pay-btns">
+        <button class="btn primary" id="pay-cash"><span class="material-symbols-outlined">payments</span> نقداً</button>
+        <button class="btn blue" id="pay-credit"><span class="material-symbols-outlined">menu_book</span> دين</button>
+        <button class="btn" id="pay-mixed" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-color:transparent"><span class="material-symbols-outlined">splitscreen</span> مختلط</button>
+      </div>
+      <button class="btn" id="btn-hold" style="width:100%;justify-content:center;margin-top:9px"><span class="material-symbols-outlined">pause</span> تعليق هذه الفاتورة</button>
+      <button class="btn ghost" id="btn-drawer" style="width:100%;justify-content:center;margin-top:4px"><span class="material-symbols-outlined">lock_open</span> فتح درج النقد</button>
+    </aside>
+  </div>
+
+  <!-- نافذة مسح QR والكاميرا الذكية -->
+  <div class="modal-back" id="m-qr-scanner"><div class="modal" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px"><span class="material-symbols-outlined" style="color:var(--emerald)">qr_code_scanner</span> مسح QR / باركود بالكاميرا</h3>
+      <button class="btn sm ghost" onclick="stopQrScanner();closeModal('m-qr-scanner')"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div id="qr-cam-box" style="position:relative;background:#050814;border-radius:14px;overflow:hidden;min-height:260px;display:flex;align-items:center;justify-content:center">
+      <video id="qr-video" autoplay playsinline style="width:100%;height:260px;object-fit:cover;border-radius:12px"></video>
+      <div class="scanner-laser"></div>
+      <div id="qr-cam-status" style="position:absolute;bottom:10px;left:10px;right:10px;background:rgba(0,0,0,0.72);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;text-align:center;backdrop-filter:blur(4px)">
+        وجّه الكاميرا نحو رمز QR أو الباركود
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label style="font-size:12.5px;color:var(--muted);font-weight:700;display:block;margin-bottom:5px">أو أدخل كود QR / الباركود يدوياً:</label>
+      <div style="display:flex;gap:8px">
+        <input id="qr-manual-input" placeholder="ألصق كود المنتج أو رمز QR هنا…" style="flex:1" autocomplete="off">
+        <button class="btn primary" id="btn-qr-manual-submit">تأكيد</button>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn" style="width:100%;justify-content:center" onclick="stopQrScanner();closeModal('m-qr-scanner')">إلغاء وإغلاق</button>
+    </div>
+  </div></div>
+
+  <!-- نافذة الدفع -->
+  <div class="modal-back" id="m-pay"><div class="modal">
+    <h3 id="pay-title"><span class="material-symbols-outlined" style="color:var(--emerald)">payments</span> إتمام البيع</h3>
+    <div class="trow" style="display:flex;justify-content:space-between;font-weight:800;font-size:17px;color:var(--ink)">
+      <span>المبلغ المستحق</span><span class="money" id="pay-due">0 دج</span>
+    </div>
+    <div id="pay-cash-zone">
+      <div class="field" style="margin-top:12px">
+        <label>المبلغ المستلم (دج)</label>
+        <input id="pay-received" type="number" min="0" step="0.01" dir="ltr" style="font-size:19px;font-weight:800">
+      </div>
+      <div class="denoms">
+        <button data-d="500">500</button><button data-d="1000">1000</button><button data-d="2000">2000</button><button data-d="5000">5000</button>
+        <button data-d="exact" style="grid-column:span 4">المبلغ بالضبط</button>
+      </div>
+      <div class="change-box" id="pay-change">الباقي: 0,00 دج</div>
+    </div>
+    <div id="pay-customer-zone" style="display:none">
+      <div class="field" style="margin-top:12px"><label>الزبون (للدين)</label><select id="pay-customer"></select></div>
+      <p id="pay-customer-info" style="color:var(--muted);font-weight:700;margin:0"></p>
+      <div class="field" id="pay-mixed-zone" style="display:none"><label>الجزء النقدي (دج) — الباقي يروح دين</label><input id="pay-mixed-cash" type="number" min="0" step="0.01" dir="ltr"></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="pay-confirm" style="flex:1;justify-content:center;padding:13px"><span class="material-symbols-outlined">check_circle</span> تأكيد وطباعة الوصل</button>
+      <button class="btn" onclick="closeModal('m-pay')">إلغاء</button>
+    </div>
+  </div></div>
+
+  <!-- نافذة عرض وطباعة الوصل الحراري 80mm مع QR -->
+  <div class="modal-back" id="m-receipt"><div class="modal" style="max-width:440px;padding:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px" class="no-print">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+        <span class="material-symbols-outlined" style="color:var(--emerald)">receipt_long</span>
+        <span>وصل المبيعات (معاينة)</span>
+      </h3>
+      <button class="btn sm ghost" onclick="closeModal('m-receipt')"><span class="material-symbols-outlined">close</span></button>
+    </div>
+
+    <!-- بطاقة الوصل للطباعة والشاشة -->
+    <div id="thermal-receipt" class="thermal-paper">
+      <div class="rcpt-hdr">
+        <h2 class="rcpt-title" id="rcpt-store">متجر تجريبي</h2>
+        <div class="rcpt-sub" id="rcpt-activity">تجارة التجزئة والمواد المتنوعة</div>
+        <div class="rcpt-sub" id="rcpt-contact">هاتف: — | العنوان: —</div>
+      </div>
+
+      <div class="rcpt-meta">
+        <div><span>رقم الفاتورة:</span> <b id="rcpt-inv">#INV-0000</b></div>
+        <div><span id="rcpt-date">—</span></div>
+      </div>
+      <div class="rcpt-meta" style="margin-top:-4px">
+        <div><span>الكاشير:</span> <span id="rcpt-cashier">—</span></div>
+        <div id="rcpt-cust-zone" style="display:none"><span>الزبون:</span> <b id="rcpt-cust">—</b></div>
+      </div>
+      
+      <table>
+        <thead>
+          <tr>
+            <th style="width:46%">المنتج</th>
+            <th class="col-qty">الكمية</th>
+            <th class="col-pr">السعر</th>
+            <th class="col-tot">المجموع</th>
+          </tr>
+        </thead>
+        <tbody id="rcpt-items"></tbody>
+      </table>
+
+      <div class="rcpt-totals">
+        <div class="rcpt-row"><span>المجموع الفرعي:</span><span id="rcpt-sub">0,00 دج</span></div>
+        <div class="rcpt-row" id="rcpt-disc-row" style="display:none;color:var(--rose)"><span>التخفيض:</span><span id="rcpt-disc">-0,00 دج</span></div>
+        <div class="rcpt-grand"><span>المبلغ الإجمالي:</span><span id="rcpt-total">0,00 دج</span></div>
+        <div class="rcpt-row" id="rcpt-paid-row"><span>المبلغ المدفوع:</span><span id="rcpt-paid">0,00 دج</span></div>
+        <div class="rcpt-row" id="rcpt-change-row" style="font-weight:700"><span>الباقي للزبون:</span><span id="rcpt-change">0,00 دج</span></div>
+      </div>
+      
+      <!-- رمز QR للتحقق والوصل الإلكتروني -->
+      <div class="rcpt-qr">
+        <div class="rcpt-qr-box" id="rcpt-qrcode"></div>
+        <div style="font-size:10.5px;color:#64748B;margin-top:5px;font-weight:700">امسح الرمز للتحقق من صحة الفاتورة</div>
+      </div>
+
+      <div class="rcpt-foot">
+        <div>شكراً لتعاملكم معنا — مرحباً بكم دائماً</div>
+        <div style="font-size:9.5px;color:#94A3B8;margin-top:3px">SMART STORE PRO • EL GOLEA DEV</div>
+      </div>
+    </div>
+
+    <!-- أزرار التحكم بالطباعة -->
+    <div class="actions no-print" style="margin-top:14px;gap:8px">
+      <button class="btn primary" id="btn-print-browser" style="flex:1;justify-content:center">
+        <span class="material-symbols-outlined">print</span> طباعة عبر المتصفح
+      </button>
+      <button class="btn emerald" id="btn-reprint-escpos" title="إرسال مباشر إلى طابعة الإيصالات الحرارية">
+        <span class="material-symbols-outlined">bolt</span> ESC/POS
+      </button>
+      <button class="btn" onclick="closeModal('m-receipt')">إغلاق</button>
+    </div>
+  </div></div>
+
+  <!-- الفواتير المعلّقة -->
+  <div class="modal-back" id="m-held"><div class="modal">
+    <h3><span class="material-symbols-outlined" style="color:var(--amber)">pause_circle</span> الفواتير المعلّقة</h3>
+    <div id="held-list"></div>
+    <div class="actions"><button class="btn" onclick="closeModal('m-held')">إغلاق</button></div>
+  </div></div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+let PRODUCTS = [], CATS = [], cart = new Map(), held = [], activeCat = null, payMode = 'cash', ME2 = null;
+let STORE_SETTINGS = null, qrStream = null, qrDetectorInterval = null, lastCompletedSale = null;
+
+function cartTotals() {
+  let sub = 0;
+  for (const { p, qty } of cart.values()) sub += Math.round(p.price_cents * qty);
+  const disc = Math.min(toCents($('#discount').value), sub);
+  return { sub, disc, total: sub - disc };
+}
+
+function renderCart() {
+  const box = $('#cart-items');
+  if (!cart.size) { 
+    box.innerHTML = '<p style="color:var(--muted);text-align:center;padding:24px 0;font-weight:700">السلة فارغة — امسح باركود أو اضغط منتجاً</p>'; 
+  } else {
+    box.innerHTML = [...cart.values()].map(({ p, qty }) => `
+      <div class="cart-item">
+        <div>
+          <div class="nm">${esc(p.name)}</div>
+          <div class="pr">${fmt(p.price_cents)} × ${qty} ${esc(p.unit || '')}</div>
+        </div>
+        <div class="lt money">${fmt(Math.round(p.price_cents * qty))}</div>
+        <div style="grid-column:1/3;display:flex;gap:8px;align-items:center;margin-top:4px">
+          <span class="qty-ctrl">
+            <button data-act="dec" data-id="${p.id}">−</button>
+            <input data-qty="${p.id}" type="number" step="any" min="0" value="${qty}">
+            <button data-act="inc" data-id="${p.id}">+</button>
+          </span>
+          <button class="btn sm ghost" data-act="rm" data-id="${p.id}" style="color:var(--rose)" title="حذف من السلة">
+            <span class="material-symbols-outlined" style="font-size:18px">delete</span>
+          </button>
+          <span style="color:var(--faint);font-size:12px;margin-right:auto">المخزون: ${p.stock_qty}</span>
+        </div>
+      </div>`).join('');
+  }
+  const t = cartTotals();
+  $('#t-sub').textContent = fmt(t.sub);
+  $('#t-total').textContent = fmt(t.total);
+  $('#held-count').textContent = held.length;
+  localStorage.setItem('ssp_held', JSON.stringify(held));
+}
+
+function addToCart(p, qty = 1) {
+  const cur = cart.get(p.id);
+  cart.set(p.id, { p, qty: (cur ? cur.qty : 0) + qty });
+  renderCart();
+}
+
+function renderGrid() {
+  const q = $('#scan').value.trim().toLowerCase();
+  const list = PRODUCTS.filter(p => (!activeCat || p.category_id === activeCat) && (!q || p.name.toLowerCase().includes(q) || (p.barcode || '').includes(q)));
+  $('#grid').innerHTML = list.map(p => {
+    const isOut = p.stock_qty <= 0;
+    const isLow = !isOut && p.stock_qty <= (p.min_stock || 3);
+    const badgeClass = isOut ? 'stock-badge out' : (isLow ? 'stock-badge low' : 'stock-badge in');
+    const badgeText = isOut ? 'نفد' : `${p.stock_qty} ${esc(p.unit || 'وحدة')}`;
+    return `
+      <button class="prod ${isOut ? 'out' : ''}" data-add="${p.id}">
+        <span class="${badgeClass}">${badgeText}</span>
+        <div class="pname">${esc(p.name)}</div>
+        <div class="pprice money">${fmt(p.price_cents)}</div>
+        <div class="pstock" style="color:var(--muted)">${p.barcode ? 'كود: ' + esc(p.barcode) : 'بلا باركود'}</div>
+      </button>`;
+  }).join('');
+  $('#grid-empty').style.display = list.length ? 'none' : 'block';
+}
+
+function renderCats() {
+  $('#cats').innerHTML = `<button class="pill ${!activeCat ? 'active' : ''}" data-cat="">الكل</button>` +
+    CATS.map(c => `<button class="pill ${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('');
+}
+
+async function loadProducts() {
+  PRODUCTS = await api('/api/products');
+  renderGrid();
+}
+
+async function scanBarcode(code) {
+  if (!code) return;
+  const clean = String(code).trim();
+  try {
+    const p = await api('/api/products/barcode/' + encodeURIComponent(clean));
+    addToCart(p);
+    sndScan();
+    $('#scan').value = '';
+    renderGrid();
+    toast(`أضيف: ${p.name}`, 'ok');
+  } catch (_) {
+    // محاولة البحث بالمعرف أو الاسم إذا لم يكن باركود مباشر
+    const match = PRODUCTS.find(x => x.barcode === clean || String(x.id) === clean || x.name.toLowerCase() === clean.toLowerCase());
+    if (match) {
+      addToCart(match);
+      sndScan();
+      $('#scan').value = '';
+      renderGrid();
+      toast(`أضيف: ${match.name}`, 'ok');
+    } else {
+      sndErr();
+      toast('رمز غير معروف: ' + clean, 'err');
+    }
+  }
+}
+
+/* ==================== ماسح QR والكاميرا ==================== */
+async function startQrScanner() {
+  openModal('m-qr-scanner');
+  const video = $('#qr-video');
+  const statusBox = $('#qr-cam-status');
+  $('#qr-manual-input').value = '';
+
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = qrStream;
+    statusBox.textContent = 'الكاميرا نشطة — وجّه العدسة نحو QR أو الباركود';
+
+    if ('BarcodeDetector' in window) {
+      const barcodeDetector = new BarcodeDetector({
+        formats: ['qr_code', 'ean_13', 'code_128', 'ean_8', 'upc_a', 'code_39']
+      });
+
+      qrDetectorInterval = setInterval(async () => {
+        if (!video.videoWidth) return;
+        try {
+          const barcodes = await barcodeDetector.detect(video);
+          if (barcodes.length > 0) {
+            const rawVal = barcodes[0].rawValue;
+            stopQrScanner();
+            closeModal('m-qr-scanner');
+            scanBarcode(rawVal);
+          }
+        } catch (e) {
+          console.warn('Barcode detect error:', e);
+        }
+      }, 250);
+    } else {
+      statusBox.textContent = 'وجّه الرمز أمام الكاميرا أو أدخل الكود يدوياً بالأسفل';
+    }
+  } catch (err) {
+    console.warn('Camera error:', err);
+    statusBox.textContent = 'تعذر تشغيل الكاميرا (يرجى السماح بالصلاحية أو استخدام الإدخال اليدوي)';
+    $('#qr-manual-input').focus();
+  }
+}
+
+function stopQrScanner() {
+  if (qrDetectorInterval) { clearInterval(qrDetectorInterval); qrDetectorInterval = null; }
+  if (qrStream) {
+    qrStream.getTracks().forEach(t => t.stop());
+    qrStream = null;
+  }
+}
+
+/* ==================== طباعة الوصل ومعاينة 80mm ==================== */
+function showReceiptModal(sale, items, payInfo) {
+  lastCompletedSale = sale;
+  const store = STORE_SETTINGS || {};
+
+  $('#rcpt-store').textContent = store.store_name || 'SMART STORE PRO';
+  $('#rcpt-activity').textContent = store.store_activity || 'تجارة التجزئة والمواد المتنوعة';
+  
+  const contacts = [];
+  if (store.store_phone) contacts.push('هاتف: ' + store.store_phone);
+  if (store.store_address) contacts.push(store.store_address);
+  if (store.store_rc) contacts.push('س.ت: ' + store.store_rc);
+  $('#rcpt-contact').textContent = contacts.join(' • ') || 'خدمة الزبائن متميزة';
+
+  $('#rcpt-inv').textContent = sale.invoice_no || ('#INV-' + sale.id);
+  $('#rcpt-date').textContent = fdate(sale.created_at || new Date().toISOString());
+  $('#rcpt-cashier').textContent = ME2 ? ME2.name : 'كاشير رئيسي';
+
+  if (sale.customer_name) {
+    $('#rcpt-cust-zone').style.display = 'block';
+    $('#rcpt-cust').textContent = sale.customer_name;
+  } else {
+    $('#rcpt-cust-zone').style.display = 'none';
+  }
+
+  // جدول المنتجات
+  $('#rcpt-items').innerHTML = items.map(it => {
+    const lineTotal = Math.round(it.p.price_cents * it.qty);
+    return `
+      <tr>
+        <td style="font-weight:700">${esc(it.p.name)}</td>
+        <td class="col-qty">${it.qty}</td>
+        <td class="col-pr">${(it.p.price_cents / 100).toFixed(2)}</td>
+        <td class="col-tot">${(lineTotal / 100).toFixed(2)}</td>
+      </tr>`;
+  }).join('');
+
+  const subcents = sale.subtotal_cents || (sale.total_cents + (sale.discount_cents || 0));
+  $('#rcpt-sub').textContent = fmt(subcents);
+
+  if (sale.discount_cents && sale.discount_cents > 0) {
+    $('#rcpt-disc-row').style.display = 'flex';
+    $('#rcpt-disc').textContent = '-' + fmt(sale.discount_cents);
+  } else {
+    $('#rcpt-disc-row').style.display = 'none';
+  }
+
+  $('#rcpt-total').textContent = fmt(sale.total_cents);
+  $('#rcpt-paid').textContent = fmt(payInfo.paid_cents || sale.paid_cents || sale.total_cents);
+  
+  if (sale.change_cents && sale.change_cents > 0) {
+    $('#rcpt-change-row').style.display = 'flex';
+    $('#rcpt-change').textContent = fmt(sale.change_cents);
+  } else {
+    $('#rcpt-change-row').style.display = 'none';
+  }
+
+  // توليد رمز QR للوصل
+  const qrBox = $('#rcpt-qrcode');
+  qrBox.innerHTML = '';
+  const qrString = `SSP-INV|${sale.invoice_no}|${(sale.total_cents / 100).toFixed(2)}DZD|${sale.created_at || new Date().toISOString().slice(0,10)}|${store.store_name || 'SmartStore'}`;
+  try {
+    new QRCode(qrBox, {
+      text: qrString,
+      width: 105,
+      height: 105,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } catch (e) {
+    console.warn('QR code gen error:', e);
+  }
+
+  openModal('m-receipt');
+}
+
+/* ==================== نافذة الدفع وإتمام البيع ==================== */
+let customersCache = [];
+async function openPay(mode) {
+  if (!cart.size) { toast('السلة فارغة', 'err'); sndErr(); return; }
+  payMode = mode;
+  const t = cartTotals();
+  $('#pay-due').textContent = fmt(t.total);
+  $('#pay-cash-zone').style.display = mode === 'credit' ? 'none' : 'block';
+  $('#pay-customer-zone').style.display = mode === 'cash' ? 'none' : 'block';
+  $('#pay-mixed-zone').style.display = mode === 'mixed' ? 'block' : 'none';
+  $('#pay-title').innerHTML = `<span class="material-symbols-outlined" style="color:var(--emerald)">${mode === 'cash' ? 'payments' : mode === 'credit' ? 'menu_book' : 'splitscreen'}</span> ${mode === 'cash' ? 'دفع نقدي' : mode === 'credit' ? 'بيع بالدين (الكريدي)' : 'دفع مختلط'}`;
+  
+  if (mode !== 'cash') {
+    customersCache = await api('/api/customers');
+    $('#pay-customer').innerHTML = '<option value="">— اختر الزبون —</option>' + customersCache.map(c => `<option value="${c.id}">${esc(c.name)} — دين حالي: ${fmt(c.balance_cents)}</option>`).join('');
+    updateCustomerInfo();
+  }
+  if (mode !== 'credit') { 
+    $('#pay-received').value = (t.total / 100).toFixed(2); 
+    updateChange(); 
+  }
+  openModal('m-pay');
+  setTimeout(() => { const i = mode === 'credit' ? $('#pay-customer') : $('#pay-received'); i && i.focus(); i && i.select && i.select(); }, 60);
+}
+
+function updateCustomerInfo() {
+  const c = customersCache.find(x => x.id === Number($('#pay-customer').value));
+  $('#pay-customer-info').textContent = c ? `الدين الحالي: ${fmt(c.balance_cents)} — السقف: ${c.credit_limit_cents > 0 ? fmt(c.credit_limit_cents) : 'بلا سقف'}` : '';
+}
+
+function updateChange() {
+  const t = cartTotals();
+  const received = toCents($('#pay-received').value);
+  const ch = received - t.total;
+  $('#pay-change').textContent = ch >= 0 ? 'الباقي للزبون: ' + fmt(ch) : 'ناقص: ' + fmt(-ch);
+  $('#pay-change').style.color = ch >= 0 ? 'var(--emerald)' : 'var(--rose)';
+}
+
+async function confirmPay() {
+  const t = cartTotals();
+  const cartSnapshot = [...cart.values()].map(item => ({ p: { ...item.p }, qty: item.qty }));
+  const body = { 
+    items: cartSnapshot.map(({ p, qty }) => ({ product_id: p.id, qty })), 
+    discount_cents: t.disc, 
+    pay_type: payMode 
+  };
+
+  let paidAmount = t.total;
+  if (payMode === 'cash') {
+    body.paid_cents = toCents($('#pay-received').value);
+    paidAmount = body.paid_cents;
+    if (body.paid_cents < t.total) { toast('المبلغ المستلم أقل من المجموع', 'err'); sndErr(); return; }
+  } else {
+    body.customer_id = Number($('#pay-customer').value) || null;
+    if (!body.customer_id) { toast('اختر الزبون للدين', 'err'); sndErr(); return; }
+    if (payMode === 'mixed') {
+      body.paid_cents = toCents($('#pay-mixed-cash').value);
+      paidAmount = body.paid_cents;
+    } else {
+      paidAmount = 0;
+    }
+  }
+
+  try {
+    const { sale } = await api('/api/sales', { method: 'POST', body: JSON.stringify(body) });
+    closeModal('m-pay');
+    sndOk();
+    toast(`تم البيع بنجاح — فاتورة ${sale.invoice_no}` + (sale.change_cents > 0 ? ` — الباقي ${fmt(sale.change_cents)}` : ''), 'ok');
+
+    // إفراغ السلة وتحديث الواجهة
+    cart.clear();
+    $('#discount').value = 0;
+    renderCart();
+
+    // إرسال للطابعة المباشرة في الخلفية
+    api('/api/print/receipt', { method: 'POST', body: JSON.stringify({ sale_id: sale.id }) })
+      .then(r => toast('أُرسل الوصل للطابعة (' + (r.channel ? r.channel.mode : 'طبيعي') + ')', 'ok'))
+      .catch(e => console.warn('Silent print warning:', e.message));
+
+    // إظهار نافذة الوصل ومعاينة الطباعة الفورية
+    const selectedCust = customersCache.find(x => x.id === body.customer_id);
+    if (selectedCust) sale.customer_name = selectedCust.name;
+    sale.subtotal_cents = t.sub;
+    showReceiptModal(sale, cartSnapshot, { paid_cents: paidAmount });
+
+    loadProducts();
+    $('#scan').focus();
+  } catch (e) {
+    toast(e.message, 'err');
+    sndErr();
+  }
+}
+
+guard('الكاشير — نقطة البيع').then(async (me) => {
+  if (!me) return;
+  ME2 = me;
+  held = JSON.parse(localStorage.getItem('ssp_held') || '[]');
+  
+  try {
+    STORE_SETTINGS = await api('/api/settings');
+  } catch (_) {
+    STORE_SETTINGS = {};
+  }
+
+  CATS = await api('/api/categories');
+  renderCats();
+  renderCart();
+  await loadProducts();
+  $('#scan').focus();
+
+  // أحداث البحث والباركود
+  $('#scan').addEventListener('input', renderGrid);
+  $('#scan').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const v = $('#scan').value.trim();
+      if (v) {
+        e.preventDefault();
+        scanBarcode(v);
+      }
+    }
+  });
+
+  // اختصارات لوحة المفاتيح
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F2') { e.preventDefault(); $('#scan').focus(); $('#scan').select(); }
+    if (e.key === 'F3') { e.preventDefault(); startQrScanner(); }
+    if (e.key === 'F4') { e.preventDefault(); openPay('cash'); }
+  });
+
+  // مسح QR والكاميرا
+  $('#btn-qr-scan').addEventListener('click', startQrScanner);
+  $('#btn-qr-manual-submit').addEventListener('click', () => {
+    const val = $('#qr-manual-input').value.trim();
+    if (val) {
+      stopQrScanner();
+      closeModal('m-qr-scanner');
+      scanBarcode(val);
+    }
+  });
+  $('#qr-manual-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const val = $('#qr-manual-input').value.trim();
+      if (val) {
+        stopQrScanner();
+        closeModal('m-qr-scanner');
+        scanBarcode(val);
+      }
+    }
+  });
+
+  // أزرار الطباعة في نافذة الوصل
+  $('#btn-print-browser').addEventListener('click', () => {
+    window.print();
+  });
+  $('#btn-reprint-escpos').addEventListener('click', () => {
+    if (!lastCompletedSale) return toast('لا توجد فاتورة حديثة', 'err');
+    api('/api/print/receipt', { method: 'POST', body: JSON.stringify({ sale_id: lastCompletedSale.id }) })
+      .then(r => toast('أُعيد إرسال الوصل للطابعة الحرارية', 'ok'))
+      .catch(e => toast('فشل الإرسال للطابعة: ' + e.message, 'err'));
+  });
+
+  // التصنيفات والمنتجات
+  $('#cats').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cat]');
+    if (!b) return;
+    activeCat = b.dataset.cat ? Number(b.dataset.cat) : null;
+    renderCats();
+    renderGrid();
+  });
+
+  $('#grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-add]');
+    if (!b) return;
+    const p = PRODUCTS.find(x => x.id === Number(b.dataset.add));
+    if (p) { addToCart(p); sndScan(); }
+  });
+
+  // تعديل السلة
+  $('#cart-items').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const id = Number(b.dataset.id), it = cart.get(id);
+    if (!it) return;
+    if (b.dataset.act === 'inc') it.qty += 1;
+    if (b.dataset.act === 'dec') { it.qty -= 1; if (it.qty <= 0) cart.delete(id); }
+    if (b.dataset.act === 'rm') cart.delete(id);
+    renderCart();
+  });
+
+  $('#cart-items').addEventListener('change', (e) => {
+    const inp = e.target.closest('[data-qty]');
+    if (!inp) return;
+    const id = Number(inp.dataset.qty), it = cart.get(id);
+    if (!it) return;
+    const v = parseFloat(inp.value);
+    if (v > 0) it.qty = v; else cart.delete(id);
+    renderCart();
+  });
+
+  $('#discount').addEventListener('input', renderCart);
+  $('#btn-clear').addEventListener('click', () => { cart.clear(); renderCart(); });
+
+  // تعليق واسترجاع الفواتير
+  $('#btn-hold').addEventListener('click', () => {
+    if (!cart.size) return toast('السلة فارغة', 'err');
+    const t = cartTotals();
+    held.push({ at: new Date().toISOString(), total: t.total, items: [...cart.values()].map(({ p, qty }) => ({ p, qty })) });
+    cart.clear();
+    renderCart();
+    toast('عُلّقت الفاتورة', 'ok');
+  });
+
+  $('#btn-hold-list').addEventListener('click', () => {
+    $('#held-list').innerHTML = held.length ? held.map((h, i) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px dashed var(--line)">
+        <span><b>فاتورة معلّقة ${i + 1}</b> — ${h.items.length} منتج — <span class="money">${fmt(h.total)}</span><br><small style="color:var(--muted)">${fdate(h.at)}</small></span>
+        <span><button class="btn sm primary" data-recall="${i}">استرجاع</button> <button class="btn sm ghost" data-hdel="${i}" style="color:var(--rose)">حذف</button></span>
+      </div>`).join('') : '<p style="color:var(--muted)">لا فواتير معلّقة</p>';
+    openModal('m-held');
+  });
+
+  $('#held-list').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-recall]'), d = e.target.closest('[data-hdel]');
+    if (r) {
+      const h = held.splice(Number(r.dataset.recall), 1)[0];
+      cart.clear();
+      for (const it of h.items) cart.set(it.p.id, it);
+      closeModal('m-held');
+      renderCart();
+    }
+    if (d) {
+      held.splice(Number(d.dataset.hdel), 1);
+      renderCart();
+      closeModal('m-held');
+    }
+  });
+
+  // فتح درج النقد
+  $('#btn-drawer').addEventListener('click', () => {
+    api('/api/print/drawer', { method: 'POST' })
+      .then(() => toast('أُرسل أمر فتح الدرج'))
+      .catch(e => toast(e.message, 'err'));
+  });
+
+  // أزرار الدفع
+  $('#pay-cash').addEventListener('click', () => openPay('cash'));
+  $('#pay-credit').addEventListener('click', () => openPay('credit'));
+  $('#pay-mixed').addEventListener('click', () => openPay('mixed'));
+  $('#pay-received').addEventListener('input', updateChange);
+  $('#pay-customer').addEventListener('change', updateCustomerInfo);
+
+  $$('.denoms button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.d === 'exact') $('#pay-received').value = (cartTotals().total / 100).toFixed(2);
+    else $('#pay-received').value = (toCents($('#pay-received').value) / 100 + Number(b.dataset.d)).toFixed(2);
+    updateChange();
+  }));
+
+  $('#pay-confirm').addEventListener('click', confirmPay);
+});
+</script>
+</body>
+</html>

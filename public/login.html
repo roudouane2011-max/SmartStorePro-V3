@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول | SMART STORE PRO v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+<style>
+/* Glassy Login V3 Styling */
+.login-viewport {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #141619;
+  overflow: hidden;
+  padding: 20px;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  opacity: 0.5;
+  animation: orb-float 12s ease-in-out infinite alternate;
+}
+
+.orb-1 {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
+  top: 6%;
+  left: 18%;
+}
+
+.orb-2 {
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(circle, rgba(200, 215, 235, 0.06) 0%, rgba(200, 215, 235, 0) 70%);
+  bottom: 8%;
+  right: 16%;
+  animation-duration: 16s;
+}
+
+@keyframes orb-float {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-25px) scale(1.06); }
+}
+
+.glassy-card-v3 {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 440px;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 38px 32px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+}
+
+.glassy-brand-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.brand-badge-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.5), rgba(6, 182, 212, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
+  color: #38bdf8;
+}
+
+.brand-badge-icon .material-symbols-outlined {
+  font-size: 28px;
+}
+
+.brand-title {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0 0 4px 0;
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-subtitle {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.glass-input-wrapper {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.glass-input-wrapper .input-icon {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+  font-size: 18px;
+}
+
+.glass-input-wrapper input {
+  width: 100%;
+  padding: 13px 44px 13px 40px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  color: #ffffff;
+  font-family: 'Almarai', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.glass-input-wrapper input:focus {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.glass-input-wrapper label {
+  display: block;
+  font-size: 13px;
+  color: #cbd5e1;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.btn-eye-toggle {
+  position: absolute;
+  left: 12px;
+  top: 38px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-eye-toggle:hover {
+  color: #ffffff;
+}
+
+.btn-glassy-shimmer {
+  position: relative;
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%);
+  color: #ffffff;
+  font-family: 'Almarai', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.4);
+  transition: all 0.25s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn-glassy-shimmer:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px rgba(124, 58, 237, 0.6);
+}
+
+.shimmer-effect {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  animation: shimmer-sweep 3s infinite;
+}
+
+@keyframes shimmer-sweep {
+  0% { left: -100%; }
+  35%, 100% { left: 100%; }
+}
+
+.foot-note-glass {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.err-box {
+  display: none;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+</style>
+</head>
+<body style="margin:0;padding:0">
+<div class="login-viewport">
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div class="glassy-card-v3">
+    <div class="glassy-brand-header">
+      <div class="brand-badge-icon">
+        <span class="material-symbols-outlined">storefront</span>
+      </div>
+      <h1 class="brand-title">SMART STORE <span style="color:#f59e0b">PRO v3</span></h1>
+      <p class="brand-subtitle">نظام الكاشير وتسيير المحلات — الجيل الجديد</p>
+    </div>
+
+    <div class="err-box" id="err"></div>
+
+    <form id="login-form">
+      <div class="glass-input-wrapper">
+        <label for="username">اسم المستخدم</label>
+        <div style="position:relative">
+          <span class="material-symbols-outlined input-icon">person</span>
+          <input id="username" autocomplete="username" required autofocus placeholder="أدخل اسم المستخدم">
+        </div>
+      </div>
+
+      <div class="glass-input-wrapper">
+        <label for="password">كلمة المرور</label>
+        <div style="position:relative">
+          <span class="material-symbols-outlined input-icon">lock</span>
+          <input id="password" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور">
+          <button type="button" class="btn-eye-toggle" id="btnTogglePass">
+            <span class="material-symbols-outlined" id="eyeIcon" style="font-size:18px">visibility</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-glassy-shimmer" type="submit">
+        <span class="material-symbols-outlined">login</span>
+        <span>دخول إلى النظام</span>
+        <div class="shimmer-effect"></div>
+      </button>
+    </form>
+
+    <div class="foot-note-glass">
+      EL GOLEA DEV © 2026 — نظام محلي 100% يعمل دون إنترنت، بياناتك مشفرة ومحفوظة محلياً
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+(async () => {
+  try { const st = await api('/api/setup/status'); if (st.needs_setup) location.href = 'setup.html'; } catch (_) {}
+  try { await api('/api/me'); location.href = 'index.html'; } catch (_) {}
+
+  const toggleBtn = document.getElementById('btnTogglePass');
+  const passInput = document.getElementById('password');
+  const eyeIcon = document.getElementById('eyeIcon');
+  if (toggleBtn && passInput) {
+    toggleBtn.addEventListener('click', () => {
+      const isPass = passInput.type === 'password';
+      passInput.type = isPass ? 'text' : 'password';
+      eyeIcon.textContent = isPass ? 'visibility_off' : 'visibility';
+    });
+  }
+
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#err'); err.style.display = 'none';
+    try {
+      await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: $('#username').value, password: $('#password').value }) });
+      sndOk(); location.href = 'index.html';
+    } catch (ex) { err.textContent = ex.message; err.style.display = 'block'; sndErr(); }
+  });
+})();
+</script>
+</body>
+</html>

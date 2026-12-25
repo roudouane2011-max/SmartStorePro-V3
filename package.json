@@ -1,0 +1,26 @@
+{
+  "name": "smart-store-pro-v3",
+  "version": "3.0.0",
+  "description": "SMART STORE PRO v3 — نظام كاشير وتسيير محلات عالمي المستوى بتصميم الجيل الجديد (Next-Gen UI/UX & Glassmorphism) | EL GOLEA DEV",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "pos",
+    "supermarket",
+    "retail",
+    "sqlite",
+    "offline-first",
+    "escpos",
+    "glassmorphism",
+    "bento-grid",
+    "algeria"
+  ],
+  "author": "EL GOLEA DEV",
+  "license": "Proprietary",
+  "engines": {
+    "node": ">=22.5"
+  }
+}

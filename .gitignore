@@ -1,0 +1,9 @@
+data/
+dist/
+node_modules/
+*.exe
+*.db
+*.sqlite
+*.log
+.env*
+tools/licence-issuer.js

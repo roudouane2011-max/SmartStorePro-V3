@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الإعداد الأول | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<div class="center-wrap">
+  <div style="width:100%;max-width:560px">
+    <div class="auth-card" style="max-width:560px">
+      <div class="logo">
+        <span class="mark"><span class="material-symbols-outlined">storefront</span></span>
+        <h1>SMART STORE <span style="color:var(--gold)">PRO</span></h1>
+        <p class="sub">الإعداد الأول — دقيقتان ويبدأ محلك في العمل</p>
+      </div>
+      <div class="err-box" id="err"></div>
+      <form id="setup-form">
+        <h2 style="font-size:15.5px;color:var(--emerald);margin:14px 0 8px">بيانات المحل (تظهر على الوصل)</h2>
+        <div class="field"><label>اسم المحل</label><input id="store_name" required placeholder="مثال: سوبيرات النور"></div>
+        <div class="row-flex">
+          <div class="field"><label>الهاتف</label><input id="store_phone" placeholder="0550000000"></div>
+          <div class="field"><label>العنوان</label><input id="store_address" placeholder="المنيعة"></div>
+        </div>
+        <div class="row-flex">
+          <div class="field"><label>رقم السجل التجاري RC</label><input id="store_rc"></div>
+          <div class="field"><label>رقم التعريف الجبائي NIF</label><input id="store_nif"></div>
+        </div>
+        <h2 style="font-size:15.5px;color:var(--emerald);margin:16px 0 8px">حساب المدير</h2>
+        <div class="row-flex">
+          <div class="field"><label>الاسم الكامل</label><input id="admin_name" required></div>
+          <div class="field"><label>اسم المستخدم</label><input id="admin_username" required placeholder="admin"></div>
+        </div>
+        <div class="field"><label>كلمة المرور (6 أحرف فأكثر)</label><input id="admin_password" type="password" required minlength="6"></div>
+        <label style="display:flex;gap:9px;align-items:center;font-weight:700;color:var(--muted);margin:8px 0 16px">
+          <input type="checkbox" id="demo" style="width:18px;height:18px"> تحميل بيانات تجريبية للاستكشاف (منتجات وزبون ومورد أمثلة)
+        </label>
+        <button class="btn primary" style="width:100%;justify-content:center;padding:13px" type="submit">
+          <span class="material-symbols-outlined">rocket_launch</span> إنهاء الإعداد والبدء
+        </button>
+      </form>
+    </div>
+    <div class="foot-note">EL GOLEA DEV © 2026 — فترة تجريبية كاملة المزايا: 14 يوماً من أول تشغيل</div>
+  </div>
+</div>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+$('#setup-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('#err'); err.style.display = 'none';
+  const body = {};
+  for (const id of ['store_name','store_phone','store_address','store_rc','store_nif','admin_name','admin_username','admin_password'])
+    body[id] = $('#' + id).value.trim();
+  body.receipt_footer = 'شكراً على زيارتكم — Merci de votre visite';
+  body.demo = $('#demo').checked;
+  try {
+    await api('/api/setup', { method: 'POST', body: JSON.stringify(body) });
+    await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: body.admin_username, password: body.admin_password }) });
+    location.href = 'index.html';
+  } catch (ex) { err.textContent = ex.message; err.style.display = 'block'; }
+});
+</script>
+</body>
+</html>

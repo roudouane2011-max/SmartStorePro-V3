@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الإعدادات | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<template id="page-tpl">
+  <div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
+    <div>
+      <div class="card">
+        <h2><span class="material-symbols-outlined" style="color:var(--emerald);vertical-align:-6px">storefront</span> هوية المحل والوصل</h2>
+        <div class="field"><label>اسم المحل</label><input id="s-store_name"></div>
+        <div class="row-flex">
+          <div class="field"><label>الهاتف</label><input id="s-store_phone" dir="ltr"></div>
+          <div class="field"><label>العنوان</label><input id="s-store_address"></div>
+        </div>
+        <div class="row-flex">
+          <div class="field"><label>السجل التجاري RC</label><input id="s-store_rc"></div>
+          <div class="field"><label>NIF</label><input id="s-store_nif"></div>
+        </div>
+        <div class="field"><label>تذييل الوصل</label><input id="s-receipt_footer"></div>
+        <button class="btn primary" id="s-save">حفظ الهوية</button>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2><span class="material-symbols-outlined" style="color:var(--blue);vertical-align:-6px">print</span> الطابعة الحرارية ودرج النقد</h2>
+        <div class="field"><label>قناة الإرسال</label>
+          <select id="s-printer_mode">
+            <option value="tcp">شبكية — عنوان IP ومنفذ 9100 (موصى بها)</option>
+            <option value="share">ويندوز — مسار طابعة مشتركة (RAW)</option>
+            <option value="file">ملف في data/print-jobs (معاينة وتصحيح فقط)</option>
+          </select></div>
+        <div class="row-flex">
+          <div class="field"><label>عنوان الطابعة IP</label><input id="s-printer_host" dir="ltr" placeholder="192.168.1.50"></div>
+          <div class="field"><label>المنفذ</label><input id="s-printer_port" dir="ltr" value="9100"></div>
+        </div>
+        <div class="field"><label>مسار المشاركة (لخيار ويندوز)</label><input id="s-printer_share" dir="ltr" placeholder="\\localhost\POSPrinter"></div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button class="btn primary" id="p-save">حفظ إعدادات الطابعة</button>
+          <button class="btn" id="p-test"><span class="material-symbols-outlined">print</span> صفحة اختبار</button>
+          <button class="btn" id="p-drawer"><span class="material-symbols-outlined">lock_open</span> اختبار الدرج</button>
+        </div>
+        <p style="color:var(--muted);font-size:13.5px;margin:12px 0 0">ملاحظة: مسار الطباعة البصرية (من شاشة الصندوق والفواتير) يطبع عبر تعريف ويندوز بعربية مثالية، والمسار الحراري هنا يرسل أوامر ESC/POS مباشرة مع ترميز عربي CP1256.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2><span class="material-symbols-outlined" style="color:var(--amber);vertical-align:-6px">database</span> النسخ الاحتياطي</h2>
+        <button class="btn primary" id="b-create"><span class="material-symbols-outlined">backup</span> نسخة احتياطية الآن</button>
+        <div id="b-list" style="margin-top:10px"></div>
+        <p style="color:var(--muted);font-size:13.5px">نسخة تلقائية كل 24 ساعة — تُحفظ آخر 14 نسخة في data/backups.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2><span class="material-symbols-outlined" style="color:var(--gold);vertical-align:-6px">verified</span> الترخيص والتفعيل</h2>
+        <div id="lic-box"></div>
+
+        <!-- التفعيل المباشر عبر الإنترنت -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px;margin-top:16px">
+          <h3 style="margin:0 0 10px;font-size:15px;color:var(--emerald);display:flex;align-items:center;gap:6px">
+            <span class="material-symbols-outlined">cloud_sync</span> التفعيل الفوري عبر الإنترنت
+          </h3>
+          <input type="hidden" id="lic-server" value="https://api.elgoleadevl.com">
+          <div class="field">
+            <label>مفتاح التفعيل (License Key)</label>
+            <input id="lic-key" dir="ltr" placeholder="SSP-XXXX-XXXX-XXXX-XXXX" style="font-weight:800;letter-spacing:1px;text-transform:uppercase">
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn primary" id="btn-online-activate"><span class="material-symbols-outlined">key</span> تفعيل الترخيص الآن</button>
+            <button class="btn blue" id="btn-online-register"><span class="material-symbols-outlined">app_registration</span> تسجيل وربط الجهاز</button>
+            <button class="btn" id="btn-online-sync"><span class="material-symbols-outlined">sync</span> فحص ومزامنة</button>
+          </div>
+        </div>
+
+        <details style="margin-top:16px;background:rgba(0,0,0,0.15);padding:12px;border-radius:12px;border:1px solid var(--line)">
+          <summary style="font-weight:800;cursor:pointer;color:var(--muted)">خيارات التفعيل بدون إنترنت (Offline)</summary>
+          <div class="field" style="margin-top:12px"><label>استيراد ملف ترخيص موقع (ألصق محتوى licence.json)</label><textarea id="lic-json" rows="4" dir="ltr" placeholder='{"data":{...},"signature":"..."}'></textarea></div>
+          <button class="btn" id="lic-import">استيراد الملف يدوياً</button>
+        </details>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2><span class="material-symbols-outlined" style="color:var(--emerald);vertical-align:-6px">manage_accounts</span> المستخدمون والأدوار</h2>
+        <table><thead><tr><th>الاسم</th><th>المستخدم</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="u-body"></tbody></table>
+        <div class="row-flex" style="margin-top:14px">
+          <div class="field"><label>الاسم</label><input id="u-name"></div>
+          <div class="field"><label>اسم المستخدم</label><input id="u-username" dir="ltr"></div>
+        </div>
+        <div class="row-flex">
+          <div class="field"><label>كلمة المرور</label><input id="u-password" type="password" dir="ltr"></div>
+          <div class="field"><label>الدور</label><select id="u-role"><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div>
+        </div>
+        <button class="btn primary" id="u-add">إضافة مستخدم</button>
+        <p style="color:var(--muted);font-size:13.5px">الكاشير لا يرى أسعار التكلفة ولا الهوامش ولا التحليلات والإعدادات، ولا يستطيع إلغاء الفواتير.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2><span class="material-symbols-outlined" style="color:var(--blue);vertical-align:-6px">history</span> سجل التدقيق (من فعل ماذا)</h2>
+        <div style="max-height:330px;overflow-y:auto">
+          <table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody id="a-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+const actAr = { login: 'دخول', sale: 'بيع', sale_void: 'إلغاء فاتورة', sale_return: 'استرجاع', purchase: 'شراء', debt_payment: 'تسديد دين', product_create: 'منتج جديد', price_change: 'تغيير سعر', stock_adjust: 'تسوية مخزون', session_close: 'إغلاق وردية', settings_update: 'تعديل إعدادات', user_create: 'مستخدم جديد', user_update: 'تعديل مستخدم', licence_import: 'استيراد ترخيص', backup: 'نسخة احتياطية', setup: 'الإعداد الأول' };
+
+async function loadLicence() {
+  const l = await api('/api/licence');
+  if ($('#lic-server') && l.server_url) $('#lic-server').value = l.server_url;
+  if ($('#lic-key') && l.license_key) $('#lic-key').value = l.license_key;
+  const stateTxt = { active: 'فعّال (Pro)', trial: 'فترة تجريبية', grace: 'فترة سماح', expired: 'منتهٍ', trial_expired: 'انتهت التجربة', invalid: 'توقيع غير صالح', wrong_machine: 'خاص بجهاز آخر' }[l.state] || l.state;
+  $('#lic-box').innerHTML = `
+    <div class="trow" style="display:flex;justify-content:space-between;font-weight:700;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><span>الحالة</span><span class="tag ${l.state === 'active' ? 'green' : 'amber'}">${stateTxt}${l.plan ? ' — ' + esc(l.plan) : ''}</span></div>
+    ${l.days_left !== undefined ? `<div class="trow" style="display:flex;justify-content:space-between;font-weight:700;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><span>الأيام المتبقية</span><span>${l.days_left} يوم</span></div>` : ''}
+    ${l.expires_at ? `<div class="trow" style="display:flex;justify-content:space-between;font-weight:700;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><span>ينتهي في</span><span>${esc(l.expires_at.slice(0, 10))}</span></div>` : ''}
+    ${l.holder ? `<div class="trow" style="display:flex;justify-content:space-between;font-weight:700;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><span>مرخص إلى</span><span>${esc(l.holder)}</span></div>` : ''}
+    <div class="trow" style="display:flex;justify-content:space-between;align-items:center;font-weight:700;padding:6px 0">
+      <span>بصمة هذا الجهاز (Machine ID)</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <code class="num" dir="ltr" style="font-weight:800;background:rgba(255,255,255,0.08);padding:3px 8px;border-radius:6px">${esc(l.machine_id)}</code>
+        <button class="btn sm ghost" onclick="navigator.clipboard.writeText('${esc(l.machine_id)}');toast('تم نسخ البصمة','ok')" title="نسخ"><span class="material-symbols-outlined" style="font-size:16px">content_copy</span></button>
+      </span>
+    </div>`;
+}
+async function loadUsers() {
+  const users = await api('/api/users');
+  $('#u-body').innerHTML = users.map(u => `<tr><td><b>${esc(u.name)}</b></td><td class="num" dir="ltr">${esc(u.username)}</td>
+    <td>${u.role === 'admin' ? '<span class="tag blue">مدير</span>' : '<span class="tag grey">كاشير</span>'}</td>
+    <td>${u.active ? '<span class="tag green">مفعّل</span>' : '<span class="tag red">موقوف</span>'}</td>
+    <td style="white-space:nowrap">
+      <button class="btn sm" data-toggle="${u.id}" data-active="${u.active}">${u.active ? 'إيقاف' : 'تفعيل'}</button>
+      <button class="btn sm" data-pw="${u.id}">كلمة مرور</button>
+    </td></tr>`).join('');
+}
+async function loadBackups() {
+  const list = await api('/api/backups');
+  $('#b-list').innerHTML = list.map(b => `<div style="display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px dashed var(--line)"><span class="num" dir="ltr">${esc(b.name)}</span><span style="color:var(--muted)">${(b.size / 1024).toFixed(0)} KB — ${fdate(b.mtime)}</span></div>`).join('') || '<p style="color:var(--muted)">لا نسخ بعد</p>';
+}
+async function loadAudit() {
+  const rows = await api('/api/audit');
+  $('#a-body').innerHTML = rows.map(r => `<tr><td style="white-space:nowrap">${fdate(r.created_at)}</td><td>${esc(r.user_name || '—')}</td><td><span class="tag grey">${actAr[r.action] || r.action}</span></td><td style="color:var(--muted)">${esc(r.details || '')}</td></tr>`).join('');
+}
+
+guard('الإعدادات').then(async (me) => {
+  if (!me) return;
+  if (me.user.role !== 'admin') { document.body.innerHTML = '<p style="padding:30px;font-weight:800">هذه الشاشة للمدير فقط</p>'; return; }
+  const s = await api('/api/settings');
+  for (const k of ['store_name','store_phone','store_address','store_rc','store_nif','receipt_footer','printer_mode','printer_host','printer_port','printer_share']) {
+    const el = $('#s-' + k); if (el && s[k] !== undefined) el.value = s[k];
+  }
+  if (!$('#s-printer_port').value) $('#s-printer_port').value = '9100';
+  loadLicence(); loadUsers(); loadBackups(); loadAudit();
+
+  const saveSettings = async (keys) => {
+    const body = {}; for (const k of keys) body[k] = $('#s-' + k).value;
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
+    toast('تم الحفظ', 'ok'); sndOk();
+  };
+  $('#s-save').addEventListener('click', () => saveSettings(['store_name','store_phone','store_address','store_rc','store_nif','receipt_footer']));
+  $('#p-save').addEventListener('click', () => saveSettings(['printer_mode','printer_host','printer_port','printer_share']));
+  $('#p-test').addEventListener('click', () => api('/api/print/test', { method: 'POST' }).then(r => toast('أُرسلت صفحة الاختبار (' + r.channel.mode + ')', 'ok')).catch(e => toast(e.message, 'err')));
+  $('#p-drawer').addEventListener('click', () => api('/api/print/drawer', { method: 'POST' }).then(() => toast('أُرسل أمر الدرج', 'ok')).catch(e => toast(e.message, 'err')));
+  $('#b-create').addEventListener('click', async () => { await api('/api/backups', { method: 'POST' }); toast('تم إنشاء النسخة', 'ok'); loadBackups(); });
+  $('#lic-import').addEventListener('click', async () => {
+    try { const st = await api('/api/licence/import', { method: 'POST', body: JSON.stringify({ licence_json: $('#lic-json').value }) }); toast('حالة الترخيص الآن: ' + st.state, 'ok'); loadLicence(); }
+    catch (e) { toast(e.message, 'err'); sndErr(); }
+  });
+  $('#btn-online-activate').addEventListener('click', async () => {
+    const key = $('#lic-key').value.trim();
+    const srv = $('#lic-server').value.trim();
+    if (!key) return toast('يرجى كتابة مفتاح التفعيل', 'err');
+    const btn = $('#btn-online-activate');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-outlined" style="animation:rays-spin 1s linear infinite">sync</span> جاري الاتصال بالسيرفر...';
+    try {
+      const res = await api('/api/licence/online-activate', { method: 'POST', body: JSON.stringify({ license_key: key, server_url: srv }) });
+      toast('تم تفعيل البرنامج بنجاح! الحالة: ' + res.status.state, 'ok');
+      sndOk();
+      loadLicence();
+    } catch (e) {
+      toast(e.message || 'فشل التفعيل عبر السيرفر', 'err');
+      sndErr();
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span class="material-symbols-outlined">key</span> تفعيل الآن عبر السيرفر';
+    }
+  });
+  $('#btn-online-register').addEventListener('click', async () => {
+    const srv = $('#lic-server').value.trim();
+    const btn = $('#btn-online-register');
+    btn.disabled = true;
+    btn.innerHTML = 'جاري التسجيل والربط...';
+    try {
+      const res = await api('/api/licence/register', { method: 'POST', body: JSON.stringify({ server_url: srv }) });
+      toast('تم تسجيل وربط الجهاز بنجاح! سيظهر الآن في لوحة تحكم DeveloperCenter', 'ok');
+      sndOk();
+      loadLicence();
+    } catch (e) {
+      toast(e.message || 'فشل الاتصال بسيرفر لوحة التحكم', 'err');
+      sndErr();
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span class="material-symbols-outlined">app_registration</span> تسجيل الجهاز في لوحة التحكم';
+    }
+  });
+  $('#btn-online-sync').addEventListener('click', async () => {
+    const srv = $('#lic-server').value.trim();
+    const btn = $('#btn-online-sync');
+    btn.disabled = true;
+    btn.innerHTML = 'جاري الفحص...';
+    try {
+      const res = await api('/api/licence/online-sync', { method: 'POST', body: JSON.stringify({ server_url: srv }) });
+      toast('تم الاتصال بالسيرفر بنجاح بنتيجة: ' + (res.data?.licenseStatus || 'متصل'), 'ok');
+      loadLicence();
+    } catch (e) {
+      toast(e.message || 'السيرفر غير متاح حالياً', 'err');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span class="material-symbols-outlined">sync</span> فحص ومزامنة';
+    }
+  });
+  $('#u-add').addEventListener('click', async () => {
+    try {
+      await api('/api/users', { method: 'POST', body: JSON.stringify({ name: $('#u-name').value, username: $('#u-username').value, password: $('#u-password').value, role: $('#u-role').value }) });
+      toast('أُضيف المستخدم', 'ok'); loadUsers();
+    } catch (e) { toast(e.message, 'err'); }
+  });
+  $('#u-body').addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-toggle]'), pw = e.target.closest('[data-pw]');
+    if (t) { await api('/api/users/' + t.dataset.toggle, { method: 'PUT', body: JSON.stringify({ active: t.dataset.active !== '1' }) }); loadUsers(); }
+    if (pw) { const np = prompt('كلمة المرور الجديدة (6 أحرف فأكثر):'); if (np) { await api('/api/users/' + pw.dataset.pw, { method: 'PUT', body: JSON.stringify({ password: np }) }); toast('تم تغيير كلمة المرور', 'ok'); } }
+  });
+});
+</script>
+</body>
+</html>

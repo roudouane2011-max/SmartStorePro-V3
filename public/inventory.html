@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المخزون والمنتجات | SMART STORE PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=3.3">
+</head>
+<body>
+<template id="page-tpl">
+  <div class="bento-grid" style="margin-bottom:20px">
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--emerald);--icon-bg:var(--emerald-soft);--icon-color:var(--emerald)">
+      <div class="kpi-header">
+        <span class="kpi-title">عدد المنتجات المسجلة</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">inventory_2</span></div>
+      </div>
+      <div class="kpi-main-val num" id="k-prod-count">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge up"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">check_circle</span> في المخزون</span>
+      </div>
+    </div>
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--amber);--icon-bg:var(--amber-soft);--icon-color:var(--amber)">
+      <div class="kpi-header">
+        <span class="kpi-title">منتجات قاربت النفاد</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">warning</span></div>
+      </div>
+      <div class="kpi-main-val num" id="k-prod-low" style="color:var(--amber)">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge down"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">priority_high</span> تحت حد الطلب</span>
+      </div>
+    </div>
+    <div class="col-4 kpi-card-v3" style="--accent-bar:var(--blue);--icon-bg:var(--blue-soft);--icon-color:var(--blue)">
+      <div class="kpi-header">
+        <span class="kpi-title">التصنيفات والأنواع</span>
+        <div class="kpi-icon-wrap"><span class="material-symbols-outlined">category</span></div>
+      </div>
+      <div class="kpi-main-val num" id="k-cat-count">—</div>
+      <div class="kpi-subtext">
+        <span class="trend-badge info"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle">folder</span> تصنيفات مفعلة</span>
+      </div>
+    </div>
+  </div>
+  <div class="searchbar">
+    <div class="grow"><span class="material-symbols-outlined">search</span><input id="q" placeholder="بحث بالاسم أو الباركود…"></div>
+    <select id="f-cat" style="border:1.5px solid var(--line);border-radius:11px;padding:10px;background:#fff"><option value="">كل التصنيفات</option></select>
+    <label style="display:flex;gap:7px;align-items:center;font-weight:700;color:var(--muted)"><input type="checkbox" id="f-low" style="width:17px;height:17px"> مخزون منخفض فقط</label>
+    <button class="btn primary" id="btn-add"><span class="material-symbols-outlined">add</span> منتج جديد</button>
+    <button class="btn" id="btn-cats"><span class="material-symbols-outlined">category</span> التصنيفات</button>
+  </div>
+  <div class="card" style="padding:6px 14px">
+    <table>
+      <thead><tr><th>المنتج</th><th>الباركود</th><th>التصنيف</th><th class="cost-col">التكلفة</th><th>سعر البيع</th><th>الهامش</th><th>المخزون</th><th>إجراءات</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p id="empty" style="display:none;color:var(--muted);text-align:center;padding:22px">لا منتجات</p>
+  </div>
+
+  <div class="modal-back" id="m-prod"><div class="modal">
+    <h3 id="prod-title"><span class="material-symbols-outlined" style="color:var(--emerald)">inventory_2</span> منتج</h3>
+    <input type="hidden" id="p-id">
+    <div class="field"><label>اسم المنتج</label><input id="p-name" required></div>
+    <div class="row-flex">
+      <div class="field"><label>الباركود</label><input id="p-barcode" dir="ltr"></div>
+      <div class="field"><label>التصنيف</label><select id="p-cat"></select></div>
+    </div>
+    <div class="row-flex">
+      <div class="field"><label>سعر التكلفة (دج)</label><input id="p-cost" type="number" step="0.01" min="0" dir="ltr"></div>
+      <div class="field"><label>سعر البيع (دج)</label><input id="p-price" type="number" step="0.01" min="0" dir="ltr"></div>
+    </div>
+    <div class="row-flex">
+      <div class="field" id="p-stock-wrap"><label>الكمية الافتتاحية</label><input id="p-stock" type="number" step="any" min="0" dir="ltr" value="0"></div>
+      <div class="field"><label>الوحدة</label><select id="p-unit"><option>قطعة</option><option>كغ</option><option>لتر</option><option>رزمة</option><option>علبة</option></select></div>
+      <div class="field"><label>حد التنبيه</label><input id="p-min" type="number" step="any" min="0" dir="ltr" value="0"></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="p-save"><span class="material-symbols-outlined">save</span> حفظ</button>
+      <button class="btn" onclick="closeModal('m-prod')">إلغاء</button>
+    </div>
+  </div></div>
+
+  <div class="modal-back" id="m-adj"><div class="modal">
+    <h3><span class="material-symbols-outlined" style="color:var(--amber)">tune</span> تسوية مخزون — <span id="adj-name"></span></h3>
+    <input type="hidden" id="adj-id">
+    <div class="field"><label>الفرق (+ إدخال / − إخراج أو تلف)</label><input id="adj-delta" type="number" step="any" dir="ltr"></div>
+    <div class="field"><label>السبب</label><input id="adj-reason" placeholder="مثال: جرد، تلف، خطأ إدخال…"></div>
+    <div class="actions"><button class="btn primary" id="adj-save">تطبيق</button><button class="btn" onclick="closeModal('m-adj')">إلغاء</button></div>
+  </div></div>
+
+  <div class="modal-back" id="m-moves"><div class="modal wide">
+    <h3><span class="material-symbols-outlined" style="color:var(--blue)">history</span> حركات المخزون — <span id="mv-name"></span></h3>
+    <table><thead><tr><th>التاريخ</th><th>النوع</th><th>الكمية</th><th>المرجع</th></tr></thead><tbody id="mv-body"></tbody></table>
+    <div class="actions"><button class="btn" onclick="closeModal('m-moves')">إغلاق</button></div>
+  </div></div>
+
+  <div class="modal-back" id="m-cats"><div class="modal">
+    <h3><span class="material-symbols-outlined" style="color:var(--emerald)">category</span> التصنيفات</h3>
+    <div id="cat-list"></div>
+    <div class="row-flex" style="margin-top:12px">
+      <div class="field" style="margin:0"><label>تصنيف جديد</label><input id="cat-name"></div>
+    </div>
+    <div class="actions"><button class="btn primary" id="cat-add">إضافة</button><button class="btn" onclick="closeModal('m-cats')">إغلاق</button></div>
+  </div></div>
+</template>
+<script src="assets/app.js?v=3.2"></script>
+<script>
+let PRODS = [], CATS = [], IS_ADMIN = false;
+const typeAr = { sale: 'بيع', return: 'استرجاع', purchase: 'شراء', adjust: 'تسوية', void: 'إلغاء فاتورة' };
+
+async function load() {
+  const q = $('#q').value.trim(), cat = $('#f-cat').value, low = $('#f-low').checked;
+  const qs = new URLSearchParams(); if (q) qs.set('q', q); if (cat) qs.set('category', cat); if (low) qs.set('low', '1');
+  PRODS = await api('/api/products?' + qs);
+  if ($('#k-prod-count')) $('#k-prod-count').textContent = PRODS.length;
+  if ($('#k-prod-low')) $('#k-prod-low').textContent = PRODS.filter(p => p.stock_qty <= p.min_stock).length;
+  if ($('#k-cat-count')) $('#k-cat-count').textContent = CATS.length;
+  $('#tbody').innerHTML = PRODS.map(p => {
+    const margin = p.cost_cents ? Math.round((p.price_cents - p.cost_cents) / p.price_cents * 100) : 0;
+    return `<tr>
+      <td><b>${esc(p.name)}</b></td><td class="num" dir="ltr">${esc(p.barcode || '—')}</td>
+      <td>${esc(p.category_name || '—')}</td>
+      ${IS_ADMIN ? `<td class="money">${fmt(p.cost_cents)}</td>` : ''}
+      <td class="money"><b>${fmt(p.price_cents)}</b></td>
+      <td>${p.cost_cents !== undefined ? `<span class="tag ${margin >= 15 ? 'green' : margin >= 0 ? 'amber' : 'red'}">${margin}%</span>` : '—'}</td>
+      <td class="${p.stock_qty <= p.min_stock ? 'stock-low' : ''}"><b>${p.stock_qty}</b> ${esc(p.unit)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn sm" data-edit="${p.id}">تعديل</button>
+        <button class="btn sm" data-adj="${p.id}">تسوية</button>
+        <button class="btn sm" data-mv="${p.id}">الحركات</button>
+        <button class="btn sm" data-label="${p.id}">ملصق</button>
+        ${IS_ADMIN ? `<button class="btn sm ghost" data-del="${p.id}" style="color:var(--rose)">حذف</button>` : ''}
+      </td></tr>`;
+  }).join('');
+  $('#empty').style.display = PRODS.length ? 'none' : 'block';
+  $$('.cost-col').forEach(el => el.style.display = IS_ADMIN ? '' : 'none');
+}
+function fillCats(sel, val) {
+  sel.innerHTML = '<option value="">— بلا تصنيف —</option>' + CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  if (val) sel.value = val;
+}
+function openProd(p) {
+  $('#prod-title').innerHTML = `<span class="material-symbols-outlined" style="color:var(--emerald)">inventory_2</span> ${p ? 'تعديل منتج' : 'منتج جديد'}`;
+  $('#p-id').value = p ? p.id : '';
+  $('#p-name').value = p ? p.name : '';
+  $('#p-barcode').value = p ? (p.barcode || '') : '';
+  fillCats($('#p-cat'), p ? p.category_id : '');
+  $('#p-cost').value = p ? dz(p.cost_cents) : '';
+  $('#p-price').value = p ? dz(p.price_cents) : '';
+  $('#p-stock').value = p ? p.stock_qty : 0;
+  $('#p-stock-wrap').style.display = p ? 'none' : 'block';
+  $('#p-unit').value = p ? p.unit : 'قطعة';
+  $('#p-min').value = p ? p.min_stock : 0;
+  openModal('m-prod');
+}
+function printLabel(p) {
+  const w = window.open('', '_blank', 'width=320,height=240');
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+    body{font-family:'Almarai',sans-serif;text-align:center;width:220px;margin:6px auto}
+    .nm{font-weight:800;font-size:14px}.pr{font-weight:800;font-size:19px}
+    .bc{font-family:'Libre Barcode 39',monospace;font-size:38px;line-height:1.1}
+    @import url('https://fonts.googleapis.com/css2?family=Libre+Barcode+39&display=swap');
+    </style></head><body><div class="nm">${esc(p.name)}</div>
+    <div class="bc">*${esc(p.barcode || '')}*</div><div>${esc(p.barcode || '')}</div>
+    <div class="pr">${fmt(p.price_cents)}</div><script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close();
+}
+
+guard('المخزون والمنتجات').then(async (me) => {
+  if (!me) return; IS_ADMIN = me.user.role === 'admin';
+  CATS = await api('/api/categories');
+  $('#f-cat').innerHTML = '<option value="">كل التصنيفات</option>' + CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  await load();
+  let deb; $('#q').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(load, 220); });
+  $('#f-cat').addEventListener('change', load);
+  $('#f-low').addEventListener('change', load);
+  $('#btn-add').addEventListener('click', () => openProd(null));
+  $('#tbody').addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-edit]'), ad = e.target.closest('[data-adj]'), mv = e.target.closest('[data-mv]'), dl = e.target.closest('[data-del]'), lb = e.target.closest('[data-label]');
+    if (ed) openProd(PRODS.find(p => p.id === Number(ed.dataset.edit)));
+    if (lb) printLabel(PRODS.find(p => p.id === Number(lb.dataset.label)));
+    if (ad) { const p = PRODS.find(x => x.id === Number(ad.dataset.adj)); $('#adj-id').value = p.id; $('#adj-name').textContent = p.name; $('#adj-delta').value = ''; $('#adj-reason').value = ''; openModal('m-adj'); }
+    if (mv) {
+      const p = PRODS.find(x => x.id === Number(mv.dataset.mv));
+      const rows = await api(`/api/products/${p.id}/movements`);
+      $('#mv-name').textContent = p.name;
+      $('#mv-body').innerHTML = rows.map(r => `<tr><td>${fdate(r.created_at)}</td><td><span class="tag ${r.type === 'sale' ? 'blue' : r.type === 'purchase' ? 'green' : 'grey'}">${typeAr[r.type] || r.type}</span></td><td class="${r.qty_delta >= 0 ? 'pos' : 'neg'} num">${r.qty_delta > 0 ? '+' : ''}${r.qty_delta}</td><td>${esc(r.ref || '')}</td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted)">لا حركات بعد</td></tr>';
+      openModal('m-moves');
+    }
+    if (dl && confirm('حذف هذا المنتج من القائمة؟ (يبقى في السجلات القديمة)')) { await api('/api/products/' + dl.dataset.del, { method: 'DELETE' }); toast('تم الحذف', 'ok'); load(); }
+  });
+  $('#p-save').addEventListener('click', async () => {
+    const id = $('#p-id').value;
+    const body = { name: $('#p-name').value.trim(), barcode: $('#p-barcode').value.trim() || null, category_id: Number($('#p-cat').value) || null,
+      cost_cents: toCents($('#p-cost').value), price_cents: toCents($('#p-price').value), unit: $('#p-unit').value, min_stock: parseFloat($('#p-min').value) || 0 };
+    if (!body.name) return toast('الاسم مطلوب', 'err');
+    try {
+      if (id) await api('/api/products/' + id, { method: 'PUT', body: JSON.stringify(body) });
+      else { body.stock_qty = parseFloat($('#p-stock').value) || 0; await api('/api/products', { method: 'POST', body: JSON.stringify(body) }); }
+      closeModal('m-prod'); toast('تم الحفظ', 'ok'); sndOk(); load();
+    } catch (ex) { toast(ex.message, 'err'); sndErr(); }
+  });
+  $('#adj-save').addEventListener('click', async () => {
+    try {
+      await api(`/api/products/${$('#adj-id').value}/adjust`, { method: 'POST', body: JSON.stringify({ qty_delta: parseFloat($('#adj-delta').value) || 0, reason: $('#adj-reason').value }) });
+      closeModal('m-adj'); toast('تمت التسوية', 'ok'); load();
+    } catch (ex) { toast(ex.message, 'err'); }
+  });
+  $('#btn-cats').addEventListener('click', () => {
+    $('#cat-list').innerHTML = CATS.map(c => `<div style="display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed var(--line)"><b>${esc(c.name)}</b>${IS_ADMIN ? `<button class="btn sm ghost" data-cdel="${c.id}" style="color:var(--rose)">حذف</button>` : ''}</div>`).join('') || '<p style="color:var(--muted)">لا تصنيفات</p>';
+    openModal('m-cats');
+  });
+  $('#cat-add').addEventListener('click', async () => {
+    const name = $('#cat-name').value.trim(); if (!name) return;
+    await api('/api/categories', { method: 'POST', body: JSON.stringify({ name }) });
+    CATS = await api('/api/categories'); closeModal('m-cats'); toast('أُضيف التصنيف', 'ok');
+    $('#f-cat').innerHTML = '<option value="">كل التصنيفات</option>' + CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  });
+  $('#cat-list').addEventListener('click', async (e) => {
+    const d = e.target.closest('[data-cdel]'); if (!d) return;
+    await api('/api/categories/' + d.dataset.cdel, { method: 'DELETE' });
+    CATS = await api('/api/categories'); closeModal('m-cats'); toast('تم الحذف', 'ok');
+  });
+});
+</script>
+</body>
+</html>
